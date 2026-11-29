@@ -361,6 +361,15 @@ private:
     bool add_balance = false;
     quint16 newBalance = 0;
 
+    // === Учёт выручки (revenue_log) ===
+    // Классификация роста баланса: СБП — терминал сам записал ожидаемую сумму;
+    // карта — ПЛК поднял флаг REG_BANK_DEPOSIT; остальное — наличные.
+    void LogRevenueDelta(int delta);
+    int pendingSbpAmount_ { 0 };
+    QDateTime pendingSbpTime_;
+    bool lastBankDeposit_ { false };
+    bool firstBalanceSync_ { true };
+
     QString m_cleanerRate { "" };
     QString m_dryingRate { "" };
     QString m_waterRate { "" };

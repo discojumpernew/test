@@ -76,6 +76,11 @@ Engine::~Engine()
 
 void Engine::onSuccessPay(int value)
 {
+    // ждём подтверждения от ПЛК: когда регистр баланса вырастет ровно на value —
+    // запишем в revenue_log как СБП-пополнение
+    pendingSbpAmount_ = value;
+    pendingSbpTime_ = QDateTime::currentDateTime();
+
     if (currentUser_.has_value()) {
         dbManager->AddToHistory(requestTracker_.nextId(), currentUser_->userId, value, idCode_);
     }
@@ -560,6 +565,9 @@ void Engine::tEvent()
     if (!error || error == Errors::MCPLC || error == Errors::MCTimeout) {
         status = modbusController->readStatus();
         error = 0;
+        // флаг банковского терминала (REG_BANK_DEPOSIT != 0) — нужна для
+        // классификации оплат в revenue_log
+        lastBankDeposit_ = status.bank;
         if ((state == States::Initialization) && !status.pingerror) {
             // Пост не активирован ID кодом — экран ввода кода важнее заставки.
             // Раньше здесь безусловно уходил showInitialization(1), и он
@@ -846,6 +854,46 @@ quint16 Engine::BalanceRoutine()
     return 0;
 }
 
+// ==========================================================
+// Учёт выручки: классифицируем рост баланса от ПЛК и пишем
+// строку в revenue_log (наличные / карта / СБП).
+// Гость (нет входа в ЛК) сохраняется с user_id NULL.
+// ==========================================================
+void Engine::LogRevenueDelta(int delta)
+{
+    if (delta <= 0 || offlineMode_ || state == States::Initialization)
+        return;
+
+    QString type;
+    const unsigned userId = currentUser_.has_value() ? currentUser_->userId : 0;
+
+    if (add_balance) {
+        // Терминал сам записывает новый баланс. Если размер совпал с ожидаемым
+        // СБП-платежом — это пополнение через СБП; иначе восстановление баланса
+        // из БД при входе в ЛК, выручкой оно не является.
+        const bool freshSbp = pendingSbpTime_.isValid()
+            && pendingSbpTime_.secsTo(QDateTime::currentDateTime()) < 120;
+
+        if (pendingSbpAmount_ > 0 && freshSbp && delta == pendingSbpAmount_) {
+            type = "sbp";
+            pendingSbpAmount_ = 0;
+            pendingSbpTime_ = QDateTime();
+        } else {
+            return;
+        }
+    } else if (reset_balance) {
+        // служебный сброс баланса — не оплата
+        return;
+    } else if (lastBankDeposit_) {
+        type = "card"; // банковский терминал: ПЛК поднял REG_BANK_DEPOSIT
+    } else {
+        type = "cash"; // купюроприёмник/монетник через ПЛК
+    }
+
+    qInfo() << "revenue:" << type << delta << "terminal:" << idCode_ << "user:" << userId;
+    dbManager->AddRevenueLog(delta, type, userId, idCode_);
+}
+
 //=========================================
 // Properties
 int Engine::balance() const
@@ -855,6 +903,15 @@ int Engine::balance() const
 
 void Engine::setBalance(int balance)
 {
+    // === Учёт выручки: дельта баланса от ПЛК ===
+    if (firstBalanceSync_) {
+        // первое чтение после старта: в регистре может остаться баланс
+        // предыдущего клиента — выручкой его не считаем
+        firstBalanceSync_ = false;
+    } else if (balance > m_balance) {
+        LogRevenueDelta(balance - m_balance);
+    }
+
     if (balance == 0) {
         reset_balance = false;
     }

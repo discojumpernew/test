@@ -161,6 +161,17 @@ void db::DBManager::SaveTerminalSettings(quint64 requestId, QVariantMap settings
     worker_->queue.push(task);
 }
 
+void db::DBManager::AddRevenueLog(int amount, QString paymentType, unsigned userId, QString idCode)
+{
+    Task task;
+    task.requestId = 0;
+    task.action = [this, amount, paymentType, userId, idCode] {
+        worker_->AddRevenueLog(amount, paymentType, userId, idCode);
+    };
+
+    worker_->queue.push(task);
+}
+
 void db::DBManager::CancelTask(quint64 requestId)
 {
     worker_->queue.removeIf([=](const Task& t) { return t.requestId == requestId; });

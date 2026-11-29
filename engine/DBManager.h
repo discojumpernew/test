@@ -29,6 +29,7 @@ public:
 
     void LoadTerminalSettings(quint64 requestId);
     void SaveTerminalSettings(quint64 requestId, QVariantMap settings);
+    void AddRevenueLog(int amount, QString paymentType, unsigned userId, QString idCode);
 
     void CancelTask(quint64 requestId);
     void CancelAllInSet(QSet<quint64> idSet);

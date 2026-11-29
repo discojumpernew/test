@@ -85,6 +85,25 @@ bool db::DBWorker::TryOpenLocal()
             }
         }
 
+        // Локальная очередь выручки: создаётся всегда (не только на новой базе),
+        // чтобы существующие терминалы получили её после обновления ПО.
+        {
+            QSqlQuery query(localDB_);
+            if (!query.exec(R"(
+                           CREATE TABLE IF NOT EXISTS revenue_queue (
+                               id INTEGER PRIMARY KEY AUTOINCREMENT,
+                               terminal_id TEXT NOT NULL,
+                               payment_type TEXT NOT NULL,
+                               amount INTEGER NOT NULL,
+                               user_id INTEGER,
+                               created_at TEXT DEFAULT (DATETIME('now'))
+                           )
+                       )")) {
+                qWarning() << "Failed to create revenue_queue table:" << query.lastError();
+                result = false;
+            }
+        }
+
         // миграция: колонка id_code (сначала проверяем, чтобы не сыпать ошибками)
         QSqlQuery cols(localDB_);
         bool hasIdCode = false;
@@ -143,6 +162,20 @@ void db::DBWorker::EnsureRemoteSchema()
         qWarning() << "Failed to create terminal_settings table:" << query.lastError();
     }
 
+    // Учёт выручки по терминалам: наличные / банковская карта / СБП.
+    // user_id NULL — пополнение без входа в личный кабинет (гость).
+    if (!query.exec("CREATE TABLE IF NOT EXISTS revenue_log ("
+                    "id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, "
+                    "terminal_id VARCHAR(32) NOT NULL, "
+                    "payment_type VARCHAR(8) NOT NULL, "
+                    "amount INT NOT NULL, "
+                    "user_id INT UNSIGNED NULL, "
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                    "INDEX idx_rev_term_time (terminal_id, created_at), "
+                    "INDEX idx_rev_type_time (payment_type, created_at))")) {
+        qWarning() << "Failed to create revenue_log table:" << query.lastError();
+    }
+
     // миграция: привязка пополнений к посту. Проверяем наличие колонки,
     // чтобы не сыпать в лог "Duplicate column name 'id_code'".
     bool hasIdCodeColumn = false;
@@ -165,6 +198,7 @@ void db::DBWorker::ReloadConnection()
 void db::DBWorker::WriteNewBalance(unsigned userId, unsigned newBalance, QString idCode)
 {
     SendLocalHistory();
+    SendLocalRevenue();
 
     if (TryOpenRemote() && TryOpenLocal()) {
         QSqlQuery localQuery(localDB_);
@@ -546,4 +580,94 @@ void db::DBWorker::SaveTerminalSettings(quint64 requestId, QVariantMap settings)
         }
     }
     emit TerminalSettingsSaved(requestId, ok);
+}
+
+// ============================================================
+// Учёт выручки (revenue_log): наличные / карта / СБП по терминалам
+// ============================================================
+
+void db::DBWorker::AddRevenueLog(int amount, QString paymentType, unsigned userId, QString idCode)
+{
+    // при каждой записи пробуем заодно отправить то, что накопилось офлайн
+    SendLocalRevenue();
+
+    if (TryOpenRemote()) {
+        QSqlQuery query(remoteDB_);
+        query.prepare("INSERT INTO revenue_log (terminal_id, payment_type, amount, user_id) "
+                      "VALUES (:tid, :ptype, :amount, :uid)");
+        query.bindValue(":tid", idCode.isEmpty() ? QString("unknown") : idCode);
+        query.bindValue(":ptype", paymentType);
+        query.bindValue(":amount", amount);
+        // пустой QVariant => NULL: пополнение без входа в ЛК (гость)
+        query.bindValue(":uid", userId > 0 ? QVariant(static_cast<qulonglong>(userId)) : QVariant());
+
+        if (query.exec())
+            return;
+
+        qWarning() << "AddRevenueLog insert failed:" << query.lastError();
+    }
+
+    // Нет связи с БД — копим локально, отправим при следующей возможности.
+    QSqlQuery localQuery(localDB_);
+    localQuery.prepare("INSERT INTO revenue_queue (terminal_id, payment_type, amount, user_id) "
+                       "VALUES (:tid, :ptype, :amount, :uid)");
+    localQuery.bindValue(":tid", idCode.isEmpty() ? QString("unknown") : idCode);
+    localQuery.bindValue(":ptype", paymentType);
+    localQuery.bindValue(":amount", amount);
+    if (userId > 0)
+        localQuery.bindValue(":uid", static_cast<long long>(userId));
+    else
+        localQuery.bindValue(":uid", QVariant());
+
+    if (!localQuery.exec())
+        qWarning() << "AddRevenueLog local queue failed:" << localQuery.lastError();
+}
+
+void db::DBWorker::SendLocalRevenue()
+{
+    if (!TryOpenLocal())
+        return;
+
+    QSqlQuery localQuery(localDB_);
+    localQuery.prepare("SELECT id, terminal_id, payment_type, amount, user_id, created_at "
+                       "FROM revenue_queue ORDER BY id");
+    if (!localQuery.exec())
+        return;
+
+    QList<QVariantList> rows;
+    while (localQuery.next()) {
+        QVariantList row;
+        row << localQuery.value("id")
+            << localQuery.value("terminal_id")
+            << localQuery.value("payment_type")
+            << localQuery.value("amount")
+            << localQuery.value("user_id")
+            << localQuery.value("created_at");
+        rows.append(row);
+    }
+
+    if (rows.isEmpty() || !TryOpenRemote())
+        return;
+
+    QSqlQuery remoteQuery(remoteDB_);
+    QStringList sentIds;
+    for (const QVariantList& row : rows) {
+        remoteQuery.prepare("INSERT INTO revenue_log (terminal_id, payment_type, amount, user_id, created_at) "
+                            "VALUES (:tid, :ptype, :amount, :uid, :created)");
+        remoteQuery.bindValue(":tid", row[1]);
+        remoteQuery.bindValue(":ptype", row[2]);
+        remoteQuery.bindValue(":amount", row[3]);
+        remoteQuery.bindValue(":uid", row[4]);
+        remoteQuery.bindValue(":created", row[5]);
+
+        if (!remoteQuery.exec()) {
+            qWarning() << "SendLocalRevenue flush failed:" << remoteQuery.lastError();
+            return; // отправим остаток в следующий раз
+        }
+        sentIds << row[0].toString();
+    }
+
+    localQuery.prepare("DELETE FROM revenue_queue WHERE id IN (" + sentIds.join(",") + ")");
+    if (!localQuery.exec())
+        qWarning() << "SendLocalRevenue cleanup failed:" << localQuery.lastError();
 }

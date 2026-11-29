@@ -84,6 +84,10 @@ public:
     void CheckBlockStatus(quint64 requestId, QString code);
     void EnsureRemoteSchema();
 
+    // Учёт выручки: каждая оплата (cash/card/sbp) пишется в revenue_log.
+    // userId = 0 означает гостя (пополнение без входа в ЛК).
+    void AddRevenueLog(int amount, QString paymentType, unsigned userId, QString idCode);
+
     void LoadTerminalSettings(quint64 requestId);
     void SaveTerminalSettings(quint64 requestId, QVariantMap settings);
 
@@ -102,6 +106,7 @@ private:
     bool TryOpenLocal();
 
     void SendLocalHistory();
+    void SendLocalRevenue();
     void ReloadConnection();
     bool QueryBlockedState(const QString& code, bool* blocked, db::QueryStatus* status);
 
