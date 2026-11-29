@@ -150,15 +150,124 @@ Item {
         Component {
             id: paymentPage
             Rectangle {
+                id: payRoot
                 color: themeItem.appBackground
+
+                // QR, извлечённый со страницы оплаты (data:URL).
+                // Пусто = показываем страницу ЮMoney как есть (фолбэк).
+                property string nativeQrData: ""
+                property int qrTries: 0
+
+                // Десктопный UA: страница ЮMoney сразу показывает QR СБП.
+                // Мобильная версия вместо QR показывает список способов оплаты —
+                // её терминал получал до этого.
+                WebEngineProfile {
+                    id: sbpProfile
+                    httpUserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+                }
+
+                // Ищем на странице img/canvas/svg с QR (по классу с "qr",
+                // иначе — самый большой элемент) и возвращаем как data:URL.
+                property string extractQrScript: "
+(function(){
+    function pick(el){
+        if(!el) return '';
+        try{
+            if(el.tagName==='IMG') return el.src||'';
+            if(el.tagName==='CANVAS') return el.toDataURL('image/png');
+            if((''+el.tagName).toLowerCase()==='svg'){
+                var s=new XMLSerializer().serializeToString(el);
+                return 'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(s)));
+            }
+        }catch(e){}
+        return '';
+    }
+    var scope=document.querySelector('[class*=\"qr\" i],[id*=\"qr\" i]');
+    if(scope){
+        var r=pick(scope.querySelector('img'))||pick(scope.querySelector('canvas'))||pick(scope.querySelector('svg'));
+        if(r) return r;
+    }
+    var els=document.querySelectorAll('img,canvas,svg');
+    var best='',bestSize=0;
+    for(var i=0;i<els.length;i++){
+        var el=els[i];
+        var cls=(''+((el.className&&el.className.baseVal!==undefined)?el.className.baseVal:el.className||'')).toLowerCase();
+        var sz=(el.width||el.clientWidth||0)*(el.height||el.clientHeight||0);
+        var r2=pick(el);
+        if(r2 && (cls.indexOf('qr')>-1)) return r2;
+        if(r2 && sz>bestSize){ best=r2;bestSize=sz; }
+    }
+    return best;
+})()"
+
+                function tryExtractQr() {
+                    if (nativeQrData !== "")
+                        return
+                    qrTries++
+                    if (qrTries > 15) {
+                        qrPoll.stop()
+                        return
+                    }
+                    webView.runJavaScript(extractQrScript, function (result) {
+                        if (result && result.length > 0) {
+                            nativeQrData = result
+                            qrPoll.stop()
+                        }
+                    })
+                }
+
+                Timer {
+                    id: qrPoll
+                    interval: 1000
+                    repeat: true
+                    onTriggered: payRoot.tryExtractQr()
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 10
                     spacing: 10
 
+                    // Нативный большой QR — на весь экран, как просил босс
+                    Item {
+                        visible: payRoot.nativeQrData !== ""
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        Rectangle {
+                            id: qrCard
+                            width: Math.min(parent.width, parent.height) - 40
+                            height: width
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: -60
+                            radius: 24
+                            color: "#ffffff"
+
+                            Image {
+                                id: qrImage
+                                anchors.fill: parent
+                                anchors.margins: 24
+                                source: parent.parent.payRoot.nativeQrData
+                                fillMode: Image.PreserveAspectFit
+                                cache: false
+                            }
+                        }
+
+                        Text {
+                            anchors.top: qrCard.bottom
+                            anchors.topMargin: 40
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "ОТСКАНИРУЙТЕ QR-КОД В ПРИЛОЖЕНИИ БАНКА"
+                            color: themeItem.textColor
+                            font.pointSize: 34
+                            font.bold: true
+                        }
+                    }
+
                     WebEngineView {
                         id: webView
+                        profile: sbpProfile
+                        visible: payRoot.nativeQrData === ""
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         url: handler.confirmationUrl
@@ -166,7 +275,12 @@ Item {
                             console.log("WebEngineView loading:",
                                         loadRequest.url, "status:",
                                         loadRequest.status)
+                            if (loadRequest.status === WebEngineView.LoadSucceededStatus) {
+                                payRoot.qrTries = 0
+                                qrPoll.restart()
+                            }
                             if (loadRequest.status === WebEngineView.LoadFailed) {
+                                qrPoll.stop()
                                 errorDialog.text = "Ошибка загрузки страницы: "
                                         + loadRequest.errorString
                                 errorDialog.open()
