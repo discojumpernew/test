@@ -13,26 +13,26 @@ QtObject {
     readonly property bool isDuck: design === "duck"
 
     // === ФОН ПРИЛОЖЕНИЯ ===
-    readonly property color appBackground: dark ? "#060a0d" // тёмная
+    readonly property color appBackground: dark ? (isDuck ? "#0d0a04" : "#060a0d")
                                                 : (isDuck ? "#eef7ff" : "#e8edf1")
 
     // === ФОН КНОПОК ===
-    readonly property color buttonTopBackground: dark ? "#222a30"
+    readonly property color buttonTopBackground: dark ? (isDuck ? "#2e2618" : "#222a30")
                                                       : (isDuck ? "#fffdf5" : "#f8fafb")
-    readonly property color buttonBottomBackground: dark ? "#0c1115"
+    readonly property color buttonBottomBackground: dark ? (isDuck ? "#171208" : "#0c1115")
                                                          : (isDuck ? "#f6ecd2" : "#d9e1e7")
 
     readonly property color buttonTopColor: buttonTopBackground
     readonly property color buttonBottomColor: buttonBottomBackground
 
     // === РАМКА КНОПОК (градиент) ===
-    readonly property color buttonBorderTopColor: dark ? "#39434b"
+    readonly property color buttonBorderTopColor: dark ? (isDuck ? "#4d3d1e" : "#39434b")
                                                        : (isDuck ? "#ffe9a8" : "#f0f4f6")
-    readonly property color buttonBorderBottomColor: dark ? "#00e3f2"
+    readonly property color buttonBorderBottomColor: dark ? (isDuck ? "#ffb340" : "#00e3f2")
                                                           : (isDuck ? "#ffb340" : "#64eef9")
 
     // === ПОЛОСКИ ===
-    readonly property color lineColor: dark ? "#7bdafa"
+    readonly property color lineColor: dark ? (isDuck ? "#ffb340" : "#7bdafa")
                                             : (isDuck ? "#ffb340" : "#74ccf6")
 
     // === ТЕКСТ "Self Service" ===

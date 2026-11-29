@@ -15,17 +15,30 @@ Item {
         source: "qrc:/fonts/TerminatorGenisys.ttf"
     }
 
+    // Тарифы берём напрямую из реактивных свойств Engine — админ-панель
+    // меняет их на лету, прайс обновляется сразу (раньше был одноразовый
+    // сигнал setUIConfig из ui.json, из-за чего прайс «не менялся»).
+    function applyRates() {
+        price1.box_price.text = backend.cleanerRate + "₽"
+        price2.box_price.text = backend.dryingRate + "₽"
+        price3.box_price.text = backend.waterRate + "₽"
+        price4.box_price.text = backend.chemistryRate + "₽"
+        price5.box_price.text = backend.foamRate + "₽"
+        price6.box_price.text = backend.waxRate + "₽"
+        price7.box_price.text = backend.pauseRate + "₽"
+    }
+
+    Component.onCompleted: applyRates()
+
     Connections {
         target: backend
-        function onSetUIConfig(config) {
-            price1.box_price.text = config["cleanerRate"] + "₽"
-            price2.box_price.text = config["dryingRate"] + "₽"
-            price3.box_price.text = config["waterRate"] + "₽"
-            price4.box_price.text = config["chemistryRate"] + "₽"
-            price5.box_price.text = config["foamRate"] + "₽"
-            price6.box_price.text = config["waxRate"] + "₽"
-            price7.box_price.text = config["pauseRate"] + "₽"
-        }
+        function onCleanerRateChanged() { root.applyRates() }
+        function onDryingRateChanged() { root.applyRates() }
+        function onWaterRateChanged() { root.applyRates() }
+        function onChemistryRateChanged() { root.applyRates() }
+        function onFoamRateChanged() { root.applyRates() }
+        function onWaxRateChanged() { root.applyRates() }
+        function onPauseRateChanged() { root.applyRates() }
     }
 
     Rectangle {

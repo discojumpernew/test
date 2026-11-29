@@ -291,12 +291,12 @@ void Engine::initEvent()
     }
 
     if (!portExists) {
-        qWarning() << "modbus port" << modbus_config.PortName << "is not present — DEMO mode";
+        // ПЛК нет: уходим в офлайн-режим (баннер «НЕТ СВЯЗИ С ОБОРУДОВАНИЕМ»,
+        // оплата заблокирована), без всяких симуляций.
+        qWarning() << "modbus port" << modbus_config.PortName << "is not present — offline mode";
         error = Errors::No;
-        modbusController->enableDemo();
-        demoMode_ = true;
-        emit demoModeChanged();
         timer->start();
+        scheduleOfflineFallback();
         return;
     }
 
@@ -1047,11 +1047,6 @@ bool Engine::plcOffline() const
     return offlineMode_;
 }
 
-bool Engine::demoMode() const
-{
-    return demoMode_;
-}
-
 void Engine::requestPayment()
 {
     if (offlineMode_) {
@@ -1060,40 +1055,7 @@ void Engine::requestPayment()
         return;
     }
 
-    // в демо-режиме экраны оплаты доступны для просмотра,
-    // но сама транзакция перехватывается demoPay()
     emit showPSection();
-}
-
-void Engine::demoPay(int value)
-{
-    if (!demoMode_)
-        return;
-
-    newBalance = balance() + value;
-    add_balance = true;
-    modbusController->demoStartSession(3, quint16(newBalance));
-
-    emit showSessionMessage(false, QString::fromUtf8(
-        "ДЕМО: баланс пополнен на %1 ₽ (деньги не списывались)").arg(value));
-    emit showSession(0);
-}
-
-void Engine::demoStartWash()
-{
-    if (!demoMode_)
-        return;
-
-    quint16 b = quint16(balance());
-    if (b < 100)
-        b = 100;
-    newBalance = b;
-    add_balance = true;
-    modbusController->demoStartSession(3, b);
-
-    emit showSessionMessage(false, QString::fromUtf8(
-        "ДЕМО: мойка запущена на 3 минуты"));
-    emit showSession(0);
 }
 
 QString Engine::appVersion() const

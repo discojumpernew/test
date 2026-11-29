@@ -138,13 +138,9 @@ Item {
                         Layout.preferredHeight: 100
                         prog_name.font.pointSize: 36
                         onButtonClicked: {
-                            if (backend.demoMode) {
-                                backend.demoPay(currentAmount)
-                            } else {
-                                handler.createPayment(
-                                    currentAmount.toFixed(2),
-                                    "Платёж на " + currentAmount.toFixed(0))
-                            }
+                            handler.createPayment(
+                                currentAmount.toFixed(2),
+                                "Платёж на " + currentAmount.toFixed(0))
                         }
                     }
                 }
