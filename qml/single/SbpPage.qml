@@ -168,12 +168,27 @@ Item {
 
                 // Ищем на странице img/canvas/svg с QR (по классу с "qr",
                 // иначе — самый большой элемент) и возвращаем как data:URL.
+                // ВАЖНО: ЮMoney часто кладёт QR в <img src="blob:..."> — Qt Image
+                // такой src не грузит, поэтому перерисовываем в canvas -> PNG data:URL.
                 property string extractQrScript: "
 (function(){
+    var MIN=120;
+    function imgToData(el){
+        try{
+            var src=el.src||'';
+            if(src.indexOf('data:image/')===0) return src;
+            var w=el.naturalWidth||el.width||0, h=el.naturalHeight||el.height||0;
+            if(!w||!h) return '';
+            var c=document.createElement('canvas');
+            c.width=w; c.height=h;
+            c.getContext('2d').drawImage(el,0,0);
+            return c.toDataURL('image/png');
+        }catch(e){ return ''; }
+    }
     function pick(el){
         if(!el) return '';
         try{
-            if(el.tagName==='IMG') return el.src||'';
+            if(el.tagName==='IMG') return imgToData(el);
             if(el.tagName==='CANVAS') return el.toDataURL('image/png');
             if((''+el.tagName).toLowerCase()==='svg'){
                 var s=new XMLSerializer().serializeToString(el);
@@ -182,19 +197,28 @@ Item {
         }catch(e){}
         return '';
     }
+    function bigEnough(el){
+        var w=(el.naturalWidth||el.width||el.clientWidth||0);
+        var h=(el.naturalHeight||el.height||el.clientHeight||0);
+        return w>=MIN&&h>=MIN;
+    }
     var scope=document.querySelector('[class*=\"qr\" i],[id*=\"qr\" i]');
     if(scope){
-        var r=pick(scope.querySelector('img'))||pick(scope.querySelector('canvas'))||pick(scope.querySelector('svg'));
-        if(r) return r;
+        var cands=scope.querySelectorAll('img,canvas,svg');
+        for(var i=0;i<cands.length;i++){
+            if(!bigEnough(cands[i])) continue;
+            var r=pick(cands[i]);
+            if(r) return r;
+        }
     }
     var els=document.querySelectorAll('img,canvas,svg');
     var best='',bestSize=0;
-    for(var i=0;i<els.length;i++){
-        var el=els[i];
+    for(var j=0;j<els.length;j++){
+        var el=els[j];
         var cls=(''+((el.className&&el.className.baseVal!==undefined)?el.className.baseVal:el.className||'')).toLowerCase();
         var sz=(el.width||el.clientWidth||0)*(el.height||el.clientHeight||0);
         var r2=pick(el);
-        if(r2 && (cls.indexOf('qr')>-1)) return r2;
+        if(r2 && (cls.indexOf('qr')>-1) && bigEnough(el)) return r2;
         if(r2 && sz>bestSize){ best=r2;bestSize=sz; }
     }
     return best;
@@ -209,7 +233,10 @@ Item {
                         return
                     }
                     webView.runJavaScript(extractQrScript, function (result) {
-                        if (result && result.length > 0) {
+                        // Принимаем только настоящий data:URL — blob:/https:
+                        // Qt Image всё равно не отрисует.
+                        if (result && result.length > 0
+                                && result.indexOf("data:image/") === 0) {
                             nativeQrData = result
                             qrPoll.stop()
                         }
@@ -250,6 +277,14 @@ Item {
                                 source: parent.parent.payRoot.nativeQrData
                                 fillMode: Image.PreserveAspectFit
                                 cache: false
+                                // Если data:URL вдруг не декодируется —
+                                // откатываемся на встроенную страницу ЮMoney.
+                                onStatusChanged: {
+                                    if (qrImage.status === Image.Error) {
+                                        console.log("QR image decode failed, fallback to WebEngineView")
+                                        payRoot.nativeQrData = ""
+                                    }
+                                }
                             }
                         }
 
