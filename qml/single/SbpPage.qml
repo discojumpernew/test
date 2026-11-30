@@ -238,9 +238,23 @@ Item {
                         if (result && result.length > 0
                                 && result.indexOf("data:image/") === 0) {
                             nativeQrData = result
+                            qrDecodeWatch.restart()
                             qrPoll.stop()
                         }
                     })
+                }
+
+                Timer {
+                    id: qrDecodeWatch
+                    interval: 15000
+                    repeat: false
+                    onTriggered: {
+                        if (payRoot.nativeQrData !== ""
+                                && qrImage.status !== Image.Ready) {
+                            console.log("QR image did not decode in 15s, fallback to WebEngineView")
+                            payRoot.nativeQrData = ""
+                        }
+                    }
                 }
 
                 Timer {
@@ -274,7 +288,10 @@ Item {
                                 id: qrImage
                                 anchors.fill: parent
                                 anchors.margins: 24
-                                source: parent.parent.payRoot.nativeQrData
+                                // ВАЖНО: payRoot — это id, он виден напрямую.
+                                // Старый код писал parent.parent.payRoot...,
+                                // из-за чего source был пустым и экран был белым.
+                                source: payRoot.nativeQrData
                                 fillMode: Image.PreserveAspectFit
                                 cache: false
                                 // Если data:URL вдруг не декодируется —
