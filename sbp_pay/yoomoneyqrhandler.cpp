@@ -1,5 +1,6 @@
 #include "yoomoneyqrhandler.h"
 #include <QDebug>
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -139,6 +140,21 @@ void YooMoneyQRHandler::createPayment(const QString& amount, const QString& desc
 
 void YooMoneyQRHandler::onStatusCheckTimeout()
 {
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    for (auto it = m_paymentStatuses.constBegin(); it != m_paymentStatuses.constEnd();) {
+        const qint64 created = m_paymentCreatedAtSec.value(it.key(), 0);
+        // Платёж старше 2 часов и до сих пор pending — клиент ушёл.
+        // YooKassa сама закроет его через 1 час; прекращаем опрос и чистим.
+        if (created > 0 && now - created > 2 * 3600) {
+            qDebug() << "Брошенный платёж" << it.key() << "старше 2 часов — прекращаю опрос";
+            clearQueueForPayment(it.key());
+            m_paymentCreatedAtSec.remove(it.key());
+            it = m_paymentStatuses.erase(it);
+            continue;
+        }
+        ++it;
+    }
+
     for (auto it = m_paymentStatuses.constBegin(); it != m_paymentStatuses.constEnd(); ++it) {
         if (it.value() == "pending") {
             checkPaymentStatus(it.key());
@@ -223,6 +239,7 @@ void YooMoneyQRHandler::parsePaymentResponse(const QByteArray& response)
 
         if (!m_paymentStatuses.contains(paymentId) && status != "succeeded" && status != "canceled") {
             m_paymentStatuses[paymentId] = status;
+            m_paymentCreatedAtSec[paymentId] = QDateTime::currentSecsSinceEpoch();
 
             if (obj.contains("confirmation")) {
                 m_confirmationUrl = obj["confirmation"].toObject()["confirmation_url"].toString();
@@ -246,13 +263,23 @@ void YooMoneyQRHandler::parsePaymentResponse(const QByteArray& response)
     if (status == "succeeded" || status == "canceled") {
         if (wasPending) {
             if (status == "succeeded") {
-                qDebug() << "Внесенная сумма: " << std::stoi(obj["amount"].toObject()["value"].toString().toStdString());
-                emit successPayment(std::stoi(obj["amount"].toObject()["value"].toString().toStdString()));
+                // Раньше здесь был std::stoi — на неожиданном значении он кидает
+                // исключение и роняет всю программу. Теперь безопасный разбор.
+                const QString valueStr = obj["amount"].toObject()["value"].toString();
+                const double v = valueStr.toDouble();
+                const int amount = qRound(v);
+                if (amount > 0) {
+                    qDebug() << "Внесенная сумма: " << amount;
+                    emit successPayment(amount);
+                } else {
+                    qWarning() << "Не удалось разобрать сумму платежа:" << valueStr;
+                }
             }
         }
 
         clearQueueForPayment(currentPaymentId);
         m_paymentStatuses.remove(currentPaymentId);
+        m_paymentCreatedAtSec.remove(currentPaymentId);
         qDebug() << "Платеж" << currentPaymentId << "завершен со статусом" << status;
     }
 

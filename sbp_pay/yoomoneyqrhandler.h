@@ -40,6 +40,7 @@ private:
     QString m_errorString;
     QString m_confirmationUrl;
     QMap<QString, QString> m_paymentStatuses;
+    QMap<QString, qint64> m_paymentCreatedAtSec; // когда платёж создан (epoch) — для чистки брошенных
     bool m_isProcessRunning;
     QQueue<QStringList> m_requestQueue;
     QQueue<QStringList> m_highPriorityQueue;
