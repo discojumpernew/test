@@ -310,9 +310,14 @@ Item {
                             anchors.top: qrCard.bottom
                             anchors.topMargin: 40
                             anchors.horizontalCenter: parent.horizontalCenter
+                            // Без явной ширины Text рендерится одной строкой
+                            // и обрезается по краям экрана (жалоба босса 01.12).
+                            width: parent.width - 40
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
                             text: "ОТСКАНИРУЙТЕ QR-КОД В ПРИЛОЖЕНИИ БАНКА"
                             color: themeItem.textColor
-                            font.pointSize: 34
+                            font.pointSize: 30
                             font.bold: true
                         }
                     }
