@@ -117,6 +117,10 @@ public:
         }
         gateHold = true;
         gateTimer.start();
+        // Принудительная перезапись рег.0 в ближайшем цикле: pbuttons | 0x2000.
+        // Без этого бит ворот попадёт в регистр только если совпадут условия
+        // веток sessionEvent — во время мойки ворота могли не открыться.
+        write_buttons = true;
     }
 
     explicit Engine(QString appdir, QObject* parent = nullptr);

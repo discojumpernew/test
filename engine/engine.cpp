@@ -475,10 +475,14 @@ int Engine::sessionEvent()
     if (pbuttons & 0x80)
         setPauseTime(QString::number(session.pause_minute).rightJustified(2, '0') + ":" + QString::number(session.pause_seconds).rightJustified(2, '0'));
 
-    // Ворота: держим бит 13 (0x2000) ~1 с после нажатия кнопки на заставке.
-    // ПР200 открывает ворота по переднему фронту и сам формирует импульс DO8 1 с.
-    if (gateHold && gateTimer.elapsed() > 1000)
+    // Ворота: держим бит 13 (0x2000) ~1 с, затем ПРИНУДИТЕЛЬНО снимаем его
+    // чистой записью pbuttons. Иначе ПЛК возвращает бит в рег.1, ветка
+    // «pbuttons != session.buttons» через 5 с записывает его обратно —
+    // бит «залипает», и повторное нажатие ворот не даёт фронта.
+    if (gateHold && gateTimer.elapsed() > 1000) {
         gateHold = false;
+        write_buttons = true;
+    }
     const quint16 gateBit = (gateHold ? 0x2000 : 0x0000);
 
     if (elapsedTimerSession->isValid()) {
