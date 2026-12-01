@@ -277,7 +277,8 @@ Item {
 
                         Rectangle {
                             id: qrCard
-                            width: Math.min(parent.width, parent.height) - 40
+                            // QR уменьшен в ~1.5 раза по просьбе босса
+                            width: (Math.min(parent.width, parent.height) - 40) * 0.66
                             height: width
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: -60

@@ -13,11 +13,14 @@ SessionForm {
     readonly property int cbtn6_msk: 0x8000
     readonly property int cbtn7_msk: 0x20
     readonly property int cbtn8_msk: 0x40
-    // Биты 8/9 рег.0 зарезервированы протоколом ChTreid/ПР200 под служебные
-    // команды баланса: бит8 = зачислить баланс, бит9 = СБРОСИТЬ баланс.
-    // Кнопки пересажены на свободные биты 10/11, иначе ВОСК обнулял баланс.
-    readonly property int cbtn9_msk: 0x400   // АКТИВНАЯ ХИМИЯ — бит 10 рег.0
-    readonly property int cbtn10_msk: 0x800  // ВОСК — бит 11 рег.0
+    // ВАЖНО (v1.2.22): АКТИВНАЯ ХИМИЯ и ВОСК возвращены на оригинальные биты 8/9
+    // рег.0 — ПР200 имеет программы ТОЛЬКО на этих битах, на 10/11 он ничего
+    // не слушает (поэтому в v1.2.13..1.2.21 кнопки «не срабатывали»).
+    // Биты 8/9 в протоколе ChTreid двойные: в ОЖИДАНИИ это служебные команды
+    // баланса (зачислить/сброс), в СЕССИИ — выбор программ 2 и 4. Конфликта
+    // нет: в ожидании кнопки программ не пишутся (clikedButton блокирует).
+    readonly property int cbtn9_msk: 0x100   // АКТИВНАЯ ХИМИЯ — бит 8 рег.0 (программа 2)
+    readonly property int cbtn10_msk: 0x200  // ВОСК — бит 9 рег.0 (программа 4)
     readonly property int cbtn_pause_msk: 0x80
     signal resetButtons
 
@@ -104,7 +107,10 @@ SessionForm {
     }
 
     gates_btn.onButtonClicked: {
-        clikedButton(cbtn_pause_msk)
+        // НЕ отправляем бит паузы (0x80): для ПР200 это выбор программы 9 —
+        // ворота при этом не открывались. Отправляем 0 (ничего не нажато),
+        // ПЛК получает чистый фронт бита 13 и щёлкает реле ворот.
+        clikedButton(0)
         gates_btn.checked = true
         gates_btn_timer.restart()
         backend.openGates()
