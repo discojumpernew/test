@@ -70,6 +70,12 @@ public:
     int writeButtons(quint16 buttons);
     int clearButtonState(int reg, int btn_mask);
 
+    // Маска подтверждения программ в рег.1. По умолчанию 0xC0FF
+    // (биты 0..7 + 14/15 для прошивки 01.51), но если в админке кнопку
+    // переназначили на другой бит, маска должна включать и его — иначе
+    // ПЛК подтвердит запуск, а терминал его не увидит.
+    void setButtonsMask(quint16 mask) { m_buttonsMask = mask ? mask : quint16(0xC0FF); }
+
     int writeNewBalance(quint16 value);
 
 signals:
@@ -96,6 +102,7 @@ private:
 
     s_error error;
     s_config config;
+    quint16 m_buttonsMask = 0xC0FF;
 
 private slots:
     void controlMsgTimerSlot();

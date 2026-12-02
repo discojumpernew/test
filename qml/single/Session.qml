@@ -4,29 +4,25 @@ import IPS4MCO 1.0
 
 SessionForm {
     id: form
-    readonly property int cbtn1_msk: 0x1
-    readonly property int cbtn2_msk: 0x2
-    readonly property int cbtn3_msk: 0x4
-    readonly property int cbtn4_msk: 0x8
-    readonly property int cbtn5_msk: 0xC
-    // Прошивка ChTreid 01.51: бит 14 рег.0 = программа 7, бит 15 = программа 8.
-    // По списку ПР200: программа 7 = ЖЁЛТАЯ химия, программа 8 = РОЗОВАЯ химия.
-    // Подтверждение запуска приходит в рег.1 теми же битами (маска 0xC0FF).
-    readonly property int cbtn6_msk: 0x8000  // ПЕНА РОЗОВАЯ = программа 8 — бит 15
-    readonly property int cbtn7_msk: 0x4000  // ПЕНА ЖЁЛТАЯ = программа 7 — бит 14
-                                             // (раньше была на бите 5 / 0x20 — на нём
-                                             // программы 7 в прошивке нет, кнопка
-                                             // была «мёртвой»)
-    readonly property int cbtn8_msk: 0x40
-    // ВАЖНО (v1.2.22): АКТИВНАЯ ХИМИЯ и ВОСК возвращены на оригинальные биты 8/9
-    // рег.0 — ПР200 имеет программы ТОЛЬКО на этих битах, на 10/11 он ничего
-    // не слушает (поэтому в v1.2.13..1.2.21 кнопки «не срабатывали»).
-    // Биты 8/9 в протоколе ChTreid двойные: в ОЖИДАНИИ это служебные команды
-    // баланса (зачислить/сброс), в СЕССИИ — выбор программ 2 и 4. Конфликта
-    // нет: в ожидании кнопки программ не пишутся (clikedButton блокирует).
-    readonly property int cbtn9_msk: 0x100   // АКТИВНАЯ ХИМИЯ — бит 8 рег.0 (программа 2)
-    readonly property int cbtn10_msk: 0x200  // ВОСК — бит 9 рег.0 (программа 4)
-    readonly property int cbtn_pause_msk: 0x80
+    // === НАСТРАИВАЕМЫЕ БИТЫ КНОПОК (v1.2.25) ===
+    // Раньше маски были зашиты здесь и под каждую правку приходилось делать
+    // релиз. Теперь они приходят из БД terminal_settings — босс меняет их
+    // в админке (веб или локальная на терминале), терминал подхватывает
+    // сам раз в 30 секунд без перезапуска. Значения справа — заводские.
+    // Прошивка ChTreid 01.51: бит 14 = программа 7, бит 15 = программа 8,
+    // бит 8 = химия, бит 9 = воск, бит 13 = ворота.
+    property var masks: backend.buttonMasks
+    property int cbtn1_msk: masks["btn1"]      !== undefined ? masks["btn1"]      : 0x1
+    property int cbtn2_msk: masks["btn2"]      !== undefined ? masks["btn2"]      : 0x2
+    property int cbtn3_msk: masks["btn3"]      !== undefined ? masks["btn3"]      : 0x4
+    property int cbtn4_msk: masks["btn4"]      !== undefined ? masks["btn4"]      : 0x8
+    property int cbtn5_msk: masks["btn5"]      !== undefined ? masks["btn5"]      : 0xC
+    property int cbtn6_msk: masks["btn6"]      !== undefined ? masks["btn6"]      : 0x8000
+    property int cbtn7_msk: masks["btn7"]      !== undefined ? masks["btn7"]      : 0x4000
+    property int cbtn8_msk: masks["btn8"]      !== undefined ? masks["btn8"]      : 0x40
+    property int cbtn9_msk: masks["btn9"]      !== undefined ? masks["btn9"]      : 0x100
+    property int cbtn10_msk: masks["btn10"]     !== undefined ? masks["btn10"]     : 0x200
+    property int cbtn_pause_msk: masks["btn_pause"] !== undefined ? masks["btn_pause"] : 0x80
     signal resetButtons
 
     onResetButtons: {

@@ -19,8 +19,88 @@ Item {
     }
 
     // === Локальное состояние панели (применяется по кнопке СОХРАНИТЬ) ===
-    property int currentTab: 0 // 0 тарифы, 1 дизайн, 2 программы, 3 платежи
+    property int currentTab: 0 // 0 тарифы, 1 дизайн, 2 программы, 3 платежи, 4 кнопки
     property string selDesign: "classic"
+
+    // === Вкладка «КНОПКИ»: настраиваемые биты Modbus (рег.0) ===
+    property var btnMasks: ({})
+    property bool buttonsApplyAll: false
+    property bool buttonsDirty: false
+    property var btnDefs: [
+        { key: "btn1",      label: "ТУРБО СУШКА",        def: 0x1 },
+        { key: "btn2",      label: "ПЫЛЕСОС",            def: 0x2 },
+        { key: "btn3",      label: "ВОДА · ВЫСОКОЕ",     def: 0x4 },
+        { key: "btn4",      label: "ВОДА · СРЕДНЕЕ",     def: 0x8 },
+        { key: "btn5",      label: "ВОДА · СЛАБОЕ",      def: 0xC },
+        { key: "btn6",      label: "ПЕНА РОЗОВАЯ",       def: 0x8000 },
+        { key: "btn7",      label: "ПЕНА ЖЁЛТАЯ",        def: 0x4000 },
+        { key: "btn8",      label: "ПЕНА БЕЛАЯ",         def: 0x40 },
+        { key: "btn9",      label: "АКТИВНАЯ ХИМИЯ",     def: 0x100 },
+        { key: "btn10",     label: "ВОСК",               def: 0x200 },
+        { key: "btn_pause", label: "ПАУЗА",              def: 0x80 },
+        { key: "btn_gates", label: "ВОРОТА (2 экрана)",  def: 0x2000 }
+    ]
+
+    function maskToBit(m) {
+        if (m === 0) return -1
+        if ((m & (m - 1)) !== 0) return -2   // составная маска (например 0xC)
+        var b = 0, v = m
+        while (v > 1) { v = Math.floor(v / 2); b++ }
+        return b
+    }
+
+    function bitLabel(key) {
+        var m = root.btnMasks[key]
+        if (m === undefined) m = 0
+        var b = maskToBit(m)
+        if (b === -1) return "ВЫКЛЮЧЕНО (0)"
+        if (b === -2) return "0x" + m.toString(16).toUpperCase() + " · несколько битов"
+        return "бит " + b + "  ·  0x" + m.toString(16).toUpperCase()
+    }
+
+    function refreshButtonsModel() {
+        btnModel.clear()
+        for (var i = 0; i < root.btnDefs.length; i++) {
+            var d = root.btnDefs[i]
+            btnModel.append({ key: d.key, label: d.label, txt: root.bitLabel(d.key) })
+        }
+    }
+
+    function updateBtnRow(key) {
+        for (var i = 0; i < btnModel.count; i++) {
+            if (btnModel.get(i).key === key) {
+                btnModel.set(i, { "txt": root.bitLabel(key) })
+                return
+            }
+        }
+    }
+
+    function setBtnBit(key, delta) {
+        var m = root.btnMasks[key]
+        if (m === undefined) m = 0
+        var b = maskToBit(m)
+        if (b < 0) b = (delta > 0) ? 0 : 15
+        else b += delta
+        if (b < -1) b = -1
+        if (b > 15) b = -1
+        var copy = Object.assign({}, root.btnMasks)
+        copy[key] = (b < 0) ? 0 : (1 << b)
+        root.btnMasks = copy
+        root.buttonsDirty = true
+        root.updateBtnRow(key)
+    }
+
+    function refreshButtonsFromBackend() {
+        var bm = backend.buttonMasks || {}
+        var copy = {}
+        for (var i = 0; i < root.btnDefs.length; i++) {
+            var d = root.btnDefs[i]
+            copy[d.key] = (bm[d.key] !== undefined) ? (parseInt(bm[d.key]) || 0) : d.def
+        }
+        root.btnMasks = copy
+        root.buttonsDirty = false
+        root.refreshButtonsModel()
+    }
     property var rates: ({
         "cleaner": 15, "drying": 15, "water": 40, "chemistry": 50,
         "foam": 50, "wax": 50, "pause": 5
@@ -60,6 +140,8 @@ Item {
         payCashV = backend.payCash
         paySbpV = backend.paySbp
         payCardV = backend.payCard
+
+        refreshButtonsFromBackend()
     }
 
     function saveAll() {
@@ -82,6 +164,22 @@ Item {
         m["pay_cash"] = payCashV ? "1" : "0"
         m["pay_sbp"] = paySbpV ? "1" : "0"
         m["pay_card"] = payCardV ? "1" : "0"
+
+        // Биты кнопок шлём ТОЛЬКО если их действительно правили на вкладке
+        // «КНОПКИ» — иначе сохранение тарифов могло бы перезаписать биты,
+        // заданные для этого поста из веб-админки.
+        if (buttonsDirty) {
+            var suffix = ""
+            if (!buttonsApplyAll && backend.hasIdCode && backend.idCode !== "")
+                suffix = "@" + backend.idCode
+            for (var i = 0; i < btnDefs.length; i++) {
+                var d = btnDefs[i]
+                var val = btnMasks[d.key]
+                if (val === undefined) val = d.def
+                m[d.key + suffix] = "0x" + val.toString(16).toUpperCase()
+            }
+            buttonsDirty = false
+        }
         backend.adminSaveSettings(m)
     }
 
@@ -95,6 +193,12 @@ Item {
         }
         function onShowAdmin() {
             root.refreshFromBackend()
+        }
+        // Сигнал приходит только когда настройки РЕАЛЬНО изменились
+        // (например, босс поправил биты в веб-админке) — подтягиваем без
+        // перезапуска терминала.
+        function onButtonMasksChanged() {
+            if (root.currentTab === 4) root.refreshButtonsFromBackend()
         }
     }
 
@@ -154,10 +258,10 @@ Item {
             spacing: 14
 
             Repeater {
-                model: ["ТАРИФЫ", "ДИЗАЙН", "ПРОГРАММЫ", "ПЛАТЕЖИ"]
+                model: ["ТАРИФЫ", "ДИЗАЙН", "ПРОГРАММЫ", "ПЛАТЕЖИ", "КНОПКИ"]
 
                 delegate: Rectangle {
-                    width: (parent.width - 42) / 4
+                    width: (parent.width - 56) / 5
                     height: 90
                     radius: 14
                     color: root.currentTab === index
@@ -174,14 +278,14 @@ Item {
                         color: root.currentTab === index
                                ? (themeItem.dark ? "#0a0a0a" : "#3a2c00")
                                : themeItem.buttonTextColor
-                        font.pointSize: 26
+                        font.pointSize: 20
                         font.bold: true
                         font.family: myFont.name
                     }
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: root.currentTab = index
+                        onClicked: { root.currentTab = index; if (index === 4) root.refreshButtonsFromBackend() }
                     }
                 }
             }
@@ -609,6 +713,144 @@ Item {
                 }
             }
         }
+
+
+            // ---------- КНОПКИ (настраиваемые биты Modbus) ----------
+            Column {
+                visible: root.currentTab === 4
+                width: parent.width
+                height: content.height
+                spacing: 10
+
+                Row {
+                    width: parent.width
+                    spacing: 10
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 350
+                        text: "Биты кнопок в рег.0. Меняйте здесь — пересборка софта не нужна."
+                        color: themeItem.secondaryTextColor
+                        font.pointSize: 15
+                        font.family: myFont.name
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Rectangle {
+                        width: 165; height: 62; radius: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: root.buttonsApplyAll ? "#3fce6a" : themeItem.buttonBottomBackground
+                        border.color: themeItem.buttonBorderTopColor
+                        border.width: 2
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.buttonsApplyAll ? "НА ВСЕ ПОСТЫ" : "ЭТОТ ПОСТ"
+                            color: themeItem.buttonTextColor
+                            font.pointSize: 15; font.family: myFont.name
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: root.buttonsApplyAll = !root.buttonsApplyAll
+                        }
+                    }
+
+                    Rectangle {
+                        width: 165; height: 62; radius: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: themeItem.buttonBottomBackground
+                        border.color: themeItem.buttonBorderTopColor
+                        border.width: 2
+                        Text {
+                            anchors.centerIn: parent
+                            text: "С СЕРВЕРА"
+                            color: themeItem.buttonTextColor
+                            font.pointSize: 15; font.family: myFont.name
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: backend.adminReloadSettings()
+                        }
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    text: "01.51: бит 14=пр.7 (жёлтая), 15=пр.8 (розовая), 8=химия, 9=воск, 13=ворота. Биты 10/11/12 программ не имеют."
+                    color: themeItem.secondaryTextColor
+                    font.pointSize: 13
+                    font.family: myFont.name
+                    wrapMode: Text.WordWrap
+                }
+
+                ListView {
+                    id: btnList
+                    width: parent.width
+                    height: content.height - 130
+                    clip: true
+                    spacing: 8
+                    model: ListModel { id: btnModel }
+
+                    delegate: Rectangle {
+                        width: btnList.width
+                        height: 72
+                        radius: 12
+                        color: themeItem.buttonTopBackground
+                        border.color: themeItem.buttonBorderTopColor
+                        border.width: 2
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: 14
+                            width: 185
+                            text: label
+                            color: themeItem.buttonTextColor
+                            font.pointSize: 16
+                            font.family: myFont.name
+                            wrapMode: Text.WordWrap
+                        }
+
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            spacing: 8
+
+                            Rectangle {
+                                width: 52; height: 52; radius: 10
+                                color: themeItem.buttonBottomBackground
+                                border.color: themeItem.buttonBorderBottomColor
+                                border.width: 2
+                                Text { anchors.centerIn: parent; text: "−"; color: themeItem.buttonTextColor; font.pointSize: 30 }
+                                MouseArea { anchors.fill: parent; onClicked: root.setBtnBit(key, -1) }
+                            }
+
+                            Rectangle {
+                                width: 210; height: 52; radius: 10
+                                color: "transparent"
+                                border.color: themeItem.buttonBorderTopColor
+                                border.width: 2
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: txt
+                                    color: themeItem.accentColor
+                                    font.pointSize: 15
+                                    font.family: myFont.name
+                                }
+                            }
+
+                            Rectangle {
+                                width: 52; height: 52; radius: 10
+                                color: themeItem.buttonBottomBackground
+                                border.color: themeItem.buttonBorderBottomColor
+                                border.width: 2
+                                Text { anchors.centerIn: parent; text: "+"; color: themeItem.buttonTextColor; font.pointSize: 30 }
+                                MouseArea { anchors.fill: parent; onClicked: root.setBtnBit(key, 1) }
+                            }
+                        }
+                    }
+                }
+            }
 
         // === СОХРАНИТЬ ===
         ProgramButton {

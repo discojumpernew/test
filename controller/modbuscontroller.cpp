@@ -177,8 +177,10 @@ ModbusController::s_session ModbusController::readInSession()
         modbusDevice->data(QModbusDataUnit::HoldingRegisters, REG_BALANCE, &balance);
         modbusDevice->data(QModbusDataUnit::HoldingRegisters, REG_PAUSE_TIME, &pause_time);
 
-        // ChTreid 01.51: биты 14/15 рег.1 — подтверждение запуска программ 7/8
-        session.buttons = (raw_status1 & 0xC0FF);
+        // ChTreid 01.51: биты 14/15 рег.1 — подтверждение запуска программ 7/8.
+        // Маска динамическая: её выставляет Engine из настроек кнопок
+        // (terminal_settings), чтобы переназначенные биты тоже подтверждались.
+        session.buttons = (raw_status1 & m_buttonsMask);
         session.ispause_free = (raw_status2 & 0x4);
 
         session.balance = balance;

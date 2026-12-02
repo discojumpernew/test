@@ -82,6 +82,13 @@ public:
     Q_PROPERTY(bool paySbp READ paySbp WRITE setPaySbp NOTIFY paySbpChanged)
     Q_PROPERTY(bool payCard READ payCard WRITE setPayCard NOTIFY payCardChanged)
 
+    // === Перенастраиваемые биты кнопок (terminal_settings) ===
+    // QML Session.qml берёт отсюда маски вместо зашитых констант.
+    // Меняется из админки (веб или локальная на терминале), подхватывается
+    // без пересборки и без перезапуска — раз в 30 с из БД.
+    Q_PROPERTY(QVariantMap buttonMasks READ buttonMasks NOTIFY buttonMasksChanged)
+    QVariantMap buttonMasks() const { return m_buttonMasks; }
+
     // Админ-панель: сохранить настройки в БД (применяются сразу и сохраняются)
     Q_INVOKABLE void adminSaveSettings(const QVariantMap& settings);
     // Перезагрузить настройки из БД (например, при открытии панели)
@@ -117,7 +124,7 @@ public:
         }
         gateHold = true;
         gateTimer.start();
-        // Принудительная перезапись рег.0 в ближайшем цикле: pbuttons | 0x2000.
+        // Принудительная перезапись рег.0 в ближайшем цикле: pbuttons | m_gateMask.
         // Без этого бит ворот попадёт в регистр только если совпадут условия
         // веток sessionEvent — во время мойки ворота могли не открыться.
         write_buttons = true;
@@ -208,6 +215,7 @@ signals:
     void paySbpChanged();
     void payCardChanged();
     void adminSettingsSaved(bool ok);
+    void buttonMasksChanged();
     void showAdmin();
 
     void successPay(int value);
@@ -260,6 +268,7 @@ public slots:
     void OnValidateIdCodeResultDB(quint64, db::QueryStatus, bool blocked);
     void OnBlockStatusResultDB(quint64, bool blocked);
     void OnTerminalSettingsResultDB(quint64, QVariantMap);
+    void applyButtonSettings(const QVariantMap& settings);
     void OnTerminalSettingsSavedDB(quint64, bool ok);
 
     // === Setters для свойств админ-настроек ===
@@ -321,7 +330,7 @@ private:
 
     QString appdir;
 
-    ModbusController* modbusController;
+    ModbusController* modbusController = nullptr;
     QTimer* timer;
     QTimer* delayTimer;
     QTimer* reconnectTimer;
@@ -381,6 +390,12 @@ private:
     QString m_foamRate { "" };
     QString m_waxRate { "" };
     QString m_pauseRate { "" };
+
+    // === Настраиваемые маски кнопок (дефолты = v1.2.24) ===
+    // Ключи совпадают с именами в БД: btn1..btn10, btn_pause, btn_gates.
+    QVariantMap m_buttonMasks;
+    quint16 m_gateMask { 0x2000 };
+    int settingsPollCounter_ { 0 };
 
     // Админ-настройки (грузятся из terminal_settings, дефолты — classic/всё включено)
     QString m_designTheme { "classic" };

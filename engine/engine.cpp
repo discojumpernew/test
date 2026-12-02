@@ -36,6 +36,21 @@ Engine::Engine(QString appdir, QObject* parent)
 
     dbManager = new db::DBManager(this);
 
+    // Заводские маски кнопок (v1.2.24). Сразу после старта они заменятся
+    // значениями из БД (terminal_settings) — в т.ч. заданными боссом в админке.
+    m_buttonMasks.insert("btn1", 0x1);
+    m_buttonMasks.insert("btn2", 0x2);
+    m_buttonMasks.insert("btn3", 0x4);
+    m_buttonMasks.insert("btn4", 0x8);
+    m_buttonMasks.insert("btn5", 0xC);
+    m_buttonMasks.insert("btn6", 0x8000);
+    m_buttonMasks.insert("btn7", 0x4000);
+    m_buttonMasks.insert("btn8", 0x40);
+    m_buttonMasks.insert("btn9", 0x100);
+    m_buttonMasks.insert("btn10", 0x200);
+    m_buttonMasks.insert("btn_pause", 0x80);
+    m_buttonMasks.insert("btn_gates", 0x2000);
+
     QObject::connect(dbManager, &db::DBManager::PulseResult, this, &Engine::OnPulseResultDB, Qt::QueuedConnection);
     QObject::connect(dbManager, &db::DBManager::AddUserResult, this, &Engine::OnAddUserResultDB, Qt::QueuedConnection);
     QObject::connect(dbManager, &db::DBManager::TryLoginResult, this, &Engine::OnTryLoginResultDB, Qt::QueuedConnection);
@@ -102,6 +117,13 @@ void Engine::networkLogout()
 
 void Engine::sendHeartbeat()
 {
+    // Настройки кнопок/тарифов из админки подхватываем сами раз в ~30 секунд:
+    // боссу не нужно перезапускать терминал после правки в админ-панели.
+    if (++settingsPollCounter_ >= 30) {
+        settingsPollCounter_ = 0;
+        adminReloadSettings();
+    }
+
     // дистанционная блокировка поста/мойки: проверяем раз в ~15 секунд
     if (hasIdCode_ && ++blockCheckCounter_ >= 15) {
         blockCheckCounter_ = 0;
@@ -448,12 +470,12 @@ int Engine::waitingEvent()
     if (m_isBlocked)
         return modbusController->writeButtons(0x80); // пауза: пост заблокирован дистанционно
 
-    // Ворота: держим бит 13 (0x2000) ~1 с после нажатия кнопки на заставке.
+    // Ворота: держим настроенный бит (по умолчанию 13 / 0x2000) ~1 с.
     // ПР200 открывает ворота по переднему фронту и сам формирует импульс DO8 1 с.
     if (gateHold && gateTimer.elapsed() > 1000)
         gateHold = false;
 
-    error = modbusController->writeButtons(128 | BalanceRoutine() | (gateHold ? 0x2000 : 0x0000));
+    error = modbusController->writeButtons(128 | BalanceRoutine() | (gateHold ? m_gateMask : 0x0000));
     return error;
 }
 
@@ -475,7 +497,7 @@ int Engine::sessionEvent()
     if (pbuttons & 0x80)
         setPauseTime(QString::number(session.pause_minute).rightJustified(2, '0') + ":" + QString::number(session.pause_seconds).rightJustified(2, '0'));
 
-    // Ворота: держим бит 13 (0x2000) ~1 с, затем ПРИНУДИТЕЛЬНО снимаем его
+    // Ворота: держим настроенный бит ~1 с, затем ПРИНУДИТЕЛЬНО снимаем его
     // чистой записью pbuttons. Иначе ПЛК возвращает бит в рег.1, ветка
     // «pbuttons != session.buttons» через 5 с записывает его обратно —
     // бит «залипает», и повторное нажатие ворот не даёт фронта.
@@ -483,7 +505,7 @@ int Engine::sessionEvent()
         gateHold = false;
         write_buttons = true;
     }
-    const quint16 gateBit = (gateHold ? 0x2000 : 0x0000);
+    const quint16 gateBit = (gateHold ? m_gateMask : 0x0000);
 
     if (elapsedTimerSession->isValid()) {
         if (elapsedTimerSession->elapsed() < slide_change_timeout)
@@ -1346,6 +1368,62 @@ void Engine::OnTerminalSettingsResultDB(quint64 qId, QVariantMap settings)
     setPayCash(settings.value("pay_cash", m_payCash ? "1" : "0").toString() == "1");
     setPaySbp(settings.value("pay_sbp", m_paySbp ? "1" : "0").toString() == "1");
     setPayCard(settings.value("pay_card", m_payCard ? "1" : "0").toString() == "1");
+
+    // Биты кнопок: из админки (веб или локальная на терминале).
+    applyButtonSettings(settings);
+}
+
+void Engine::applyButtonSettings(const QVariantMap& settings)
+{
+    static const QString kKeys[] = {
+        QStringLiteral("btn1"), QStringLiteral("btn2"),
+        QStringLiteral("btn3"), QStringLiteral("btn4"),
+        QStringLiteral("btn5"), QStringLiteral("btn6"),
+        QStringLiteral("btn7"), QStringLiteral("btn8"),
+        QStringLiteral("btn9"), QStringLiteral("btn10"),
+        QStringLiteral("btn_pause"), QStringLiteral("btn_gates")
+    };
+    QVariantMap next = m_buttonMasks;
+    bool changed = false;
+
+    for (const QString& key : kKeys) {
+        QString raw;
+        // Приоритет: настройка ЭТОГО поста (btn6@654321), затем глобальная.
+        if (hasIdCode_ && !idCode_.isEmpty()
+            && settings.contains(key + "@" + idCode_)) {
+            raw = settings.value(key + "@" + idCode_).toString();
+        } else if (settings.contains(key)) {
+            raw = settings.value(key).toString();
+        } else {
+            continue;   // ключа нет в БД — держим текущее/заводское значение
+        }
+        bool ok = false;
+        const uint mask = raw.trimmed().toUInt(&ok, 0);  // "0x4000" -> 16384
+        if (!ok || mask > 0xFFFF)
+            continue;
+        if (next.value(key).toUInt() != mask) {
+            next.insert(key, int(mask));
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        m_buttonMasks = next;
+        emit buttonMasksChanged();   // Session.qml пересчитает все маски
+    }
+    m_gateMask = quint16(m_buttonMasks.value("btn_gates", 0x2000).toUInt());
+
+    // Маска подтверждения из рег.1: базовые биты 0..7 (в т.ч. пауза 0x80)
+    // плюс ВСЕ программные биты из настроек. Бит ворот НЕ включаем — иначе
+    // его импульс ПЛК вернёт как «выбранную программу» и собьёт подсветку.
+    quint16 confirm = 0x00FF;
+    for (auto it = m_buttonMasks.constBegin(); it != m_buttonMasks.constEnd(); ++it) {
+        if (it.key() == QStringLiteral("btn_gates"))
+            continue;
+        confirm |= quint16(it.value().toUInt());
+    }
+    if (modbusController)
+        modbusController->setButtonsMask(confirm);
 }
 
 void Engine::OnTerminalSettingsSavedDB(quint64 qId, bool ok)
