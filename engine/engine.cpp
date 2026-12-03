@@ -507,6 +507,23 @@ int Engine::sessionEvent()
     }
     const quint16 gateBit = (gateHold ? m_gateMask : 0x0000);
 
+    // === v1.2.26: КОМАНДА УХОДИТ В ПЛК МГНОВЕННО ===
+    // Раньше запись в рег.0 стояла ПОСЛЕ ожидания slide_change_timeout
+    // (1 секунда): нажатие доходило до контроллера в среднем через 0.5 с,
+    // а всё это время в рег.0 висел бит ПАУЗЫ из waitingEvent(). Отсюда
+    // «программы включаются через паузу» и «паузы между переключениями».
+    // Теперь запись выполняется в первом же тике tEvent (10 мс) и не зависит
+    // ни от какого таймера. Маски кнопок и протокол ПЛК не изменены.
+    if (write_buttons) {
+        elapsedTimer->start();          // ждём подтверждения из рег.1
+        write_buttons = false;
+        error = modbusController->writeButtons(pbuttons | BalanceRoutine() | gateBit);
+        if (error)
+            return error;
+    }
+
+    // Сверка с ПЛК и служебные счётчики — прежний каденц 1 с. Команда уже
+    // отправлена выше, поэтому это ожидание больше не влияет на отклик UI.
     if (elapsedTimerSession->isValid()) {
         if (elapsedTimerSession->elapsed() < slide_change_timeout)
             return error;
@@ -514,16 +531,14 @@ int Engine::sessionEvent()
         elapsedTimerSession->invalidate();
     }
 
-    if (write_buttons) {
-        elapsedTimer->start();
-        write_buttons = false;
-        error = modbusController->writeButtons(pbuttons | BalanceRoutine() | gateBit);
-        if (error)
-            return error;
-    } else if ((pbuttons == 0) && (session.buttons != 0)) {
+    if ((pbuttons == 0) && (session.buttons != 0)) {
         emit setPressedButtons(session.buttons);
     } else if (pbuttons != session.buttons) {
-        if (elapsedTimer->elapsed() > button_timeout) {
+        // Таймер подтверждения мог быть ещё не запущен (ПЛК сам изменил
+        // рег.1) — не читаем elapsed() у невалидного QElapsedTimer.
+        if (!elapsedTimer->isValid())
+            elapsedTimer->start();
+        else if (elapsedTimer->elapsed() > button_timeout) {
             elapsedTimer->invalidate();
             error = modbusController->writeButtons(session.buttons | BalanceRoutine() | gateBit);
             emit setPressedButtons(session.buttons);
@@ -586,7 +601,6 @@ void Engine::cppClerButtonStateWallet()
 void Engine::tEvent()
 {
     ModbusController::s_status status;
-    static int last_status_raw = -1;
 
     if (!error || error == Errors::MCPLC || error == Errors::MCTimeout) {
         status = modbusController->readStatus();
@@ -603,7 +617,6 @@ void Engine::tEvent()
                 elapsedTimer->invalidate();
                 state = States::Waiting;
                 emit showIdSetup();
-                last_status_raw = status.raw;
                 return;
             }
 
@@ -625,17 +638,24 @@ void Engine::tEvent()
     }
 
     if (modbusController->isConnected() && !error && (state != States::Initialization)) {
-        state = setState(status);
-        if (status.raw != last_status_raw) {
+        // v1.2.26: переход состояния вызываем ТОЛЬКО при реальной смене
+        // Waiting <-> Session. Раньше он срабатывал на любое изменение
+        // status.raw — в том числе когда ПЛК подтверждал включение программы
+        // (биты 14/15 фоамы меняют старший байт рег.1). sessionTransition()
+        // при этом заново выставлял подсветку «ПАУЗА» и перезапускал
+        // 1-секундный slide_change_timeout: переключение программ выглядело
+        // как пауза ~0.5 с и мигание кнопки ПАУЗА. Маски кнопок не меняем.
+        const int newState = setState(status);
+        const bool stateChanged = (newState != state);
+        state = newState;
+        if (stateChanged)
             error = stateTransition(state, status);
-        }
 
         if (!error)
             error = stateEvent(state);
     } else {
         errorEvent();
     }
-    last_status_raw = status.raw;
 }
 
 int Engine::setState(ModbusController::s_status status)
