@@ -45,9 +45,13 @@ Engine::Engine(QString appdir, QObject* parent)
     m_buttonMasks.insert("btn5", 0xC);
     m_buttonMasks.insert("btn6", 0x8000);
     m_buttonMasks.insert("btn7", 0x4000);
-    m_buttonMasks.insert("btn8", 0x40);
-    m_buttonMasks.insert("btn9", 0x100);
-    m_buttonMasks.insert("btn10", 0x200);
+    // ЗАВОДСКИЕ ЗНАЧЕНИЯ = рабочая конфигурация, подобранная боссом
+    // на тестовом стенде 654321 (зафиксировано 03.12.2026). НЕ МЕНЯТЬ
+    // без явной команды: они же лежат в БД terminal_settings, поэтому
+    // терминал стартует одинаково и с БД, и без связи с ней.
+    m_buttonMasks.insert("btn8", 0x20);   // ПЕНА БЕЛАЯ
+    m_buttonMasks.insert("btn9", 0x10);   // АКТИВНАЯ ХИМИЯ
+    m_buttonMasks.insert("btn10", 0x40);  // ВОСК
     m_buttonMasks.insert("btn_pause", 0x80);
     m_buttonMasks.insert("btn_gates", 0x2000);
 

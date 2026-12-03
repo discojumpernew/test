@@ -19,9 +19,11 @@ SessionForm {
     property int cbtn5_msk: masks["btn5"]      !== undefined ? masks["btn5"]      : 0xC
     property int cbtn6_msk: masks["btn6"]      !== undefined ? masks["btn6"]      : 0x8000
     property int cbtn7_msk: masks["btn7"]      !== undefined ? masks["btn7"]      : 0x4000
-    property int cbtn8_msk: masks["btn8"]      !== undefined ? masks["btn8"]      : 0x40
-    property int cbtn9_msk: masks["btn9"]      !== undefined ? masks["btn9"]      : 0x100
-    property int cbtn10_msk: masks["btn10"]     !== undefined ? masks["btn10"]     : 0x200
+    // Заводские = рабочая конфигурация босса (зафиксировано 03.12.2026):
+    // пена белая 0x20, химия 0x10, воск 0x40. Не менять без команды.
+    property int cbtn8_msk: masks["btn8"]      !== undefined ? masks["btn8"]      : 0x20
+    property int cbtn9_msk: masks["btn9"]      !== undefined ? masks["btn9"]      : 0x10
+    property int cbtn10_msk: masks["btn10"]     !== undefined ? masks["btn10"]     : 0x40
     property int cbtn_pause_msk: masks["btn_pause"] !== undefined ? masks["btn_pause"] : 0x80
     signal resetButtons
 
