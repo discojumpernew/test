@@ -83,6 +83,9 @@ ApplicationWindow {
         p_idsetup.visible = visible_page[12]
         p_blocked.visible = visible_page[13]
         p_admin.visible = visible_page[14]
+
+        // Если дождь ждёт экран воды — запускаем сразу при переходе в сессию.
+        moneyRainOverlay.tryPlay()
     }
 
     Connections {
@@ -90,8 +93,14 @@ ApplicationWindow {
         function onShowLoginMessage(isErr, message) {
             p_login.showErrorToast(isErr, message)
         }
+        // Дождь запускается ТОЛЬКО после успешного зачисления баланса и
+        // только когда на экране уже выбор воды (сессия, не ожидание/оплата).
+        // Сигнал движка приходит в момент роста регистра ПЛК — экран в этот
+        // миг может ещё быть на оплате, поэтому запоминаем и ждём сессию.
         function onMoneyRain(amount) {
-            moneyRainOverlay.play()
+            moneyRainOverlay.pendingAmount = amount
+            moneyRainOverlay.tryPlay()
+            moneyRainOverlay.waitTimer.restart()
         }
     }
 
@@ -103,6 +112,33 @@ ApplicationWindow {
         z: 2000
         visible: false
         clip: true
+
+        // Ожидаем успешного зачисления + появления экрана воды.
+        property int pendingAmount: 0
+
+        function tryPlay() {
+            if (pendingAmount <= 0)
+                return
+            if (window.currentPage === Constants.session && !p_session.isWaiting) {
+                pendingAmount = 0
+                waitTimer.stop()
+                play()
+            }
+        }
+
+        // Страховка: если экран воды не показался (например, платёж уже в
+        // сессии), всё равно проигрываем, чтобы анимация не пропала.
+        Timer {
+            id: waitTimer
+            interval: 4000
+            repeat: false
+            onTriggered: {
+                if (moneyRainOverlay.pendingAmount > 0) {
+                    moneyRainOverlay.pendingAmount = 0
+                    moneyRainOverlay.play()
+                }
+            }
+        }
 
         function play() {
             visible = true

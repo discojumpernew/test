@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtMultimedia
 import IPS4MCO 1.0
 
 Rectangle {
@@ -1023,9 +1024,44 @@ Rectangle {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
 
+        // Статичный фон — остаётся, если видео отсутствует или не грузится.
         Rectangle {
             anchors.fill: parent
             color: themeItem.appBackground
+        }
+
+        // Анимированная заставка: зацикленное видео без звука, лежащее рядом
+        // с exe (applicationDirPath) — OTA копирует его вместе с dist.
+        // Если файла нет / кодек не поддерживается — остаётся статичный фон.
+        MediaPlayer {
+            id: splashPlayer
+            source: "file:///" + applicationDirPath + "/splash.mp4"
+            loops: MediaPlayer.Infinite
+            audioOutput: AudioOutput { volume: 0 }
+        }
+        VideoOutput {
+            id: splashVideo
+            anchors.fill: parent
+            source: splashPlayer
+            fillMode: VideoOutput.PreserveAspectCrop
+            // Пока видео не загружено (или файла нет) — статичный фон снизу.
+            visible: splashPlayer.mediaStatus === MediaPlayer.BufferedMedia
+            z: 0
+        }
+        Connections {
+            target: container
+            function onIsWaitingChanged() {
+                if (container.isWaiting) {
+                    if (splashPlayer.playbackState !== MediaPlayer.PlayingState)
+                        splashPlayer.play()
+                } else {
+                    splashPlayer.pause()
+                }
+            }
+        }
+        Component.onCompleted: {
+            if (container.isWaiting)
+                splashPlayer.play()
         }
 
         // Не даём кликам «проваливаться» на спрятанные кнопки баланса/времени.
