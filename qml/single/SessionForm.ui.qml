@@ -1061,11 +1061,14 @@ Rectangle {
         // Явная подсказка при входе в ЛК с нулевым балансом — вместо
         // «пустого» экрана пользователь видит понятную причину.
         Text {
+            id: noFundsHint
             visible: container.isWaiting && backend.hasCurrentUser && backend.balance === 0
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: 10
+            // Под бейджем кабинета / под предупреждением об офлайне.
+            anchors.top: lkBadge.visible ? lkBadge.bottom : (statusBar.visible ? statusBar.bottom : parent.top)
+            anchors.topMargin: 12
             width: parent.width - 60
+            z: 3
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: I18n.tr("НЕДОСТАТОЧНО СРЕДСТВ · ПОПОЛНИТЕ БАЛАНС")
@@ -1073,6 +1076,55 @@ Rectangle {
             font.family: I18n.fontFamily
             font.pointSize: themeItem.fontSize + 4
             font.bold: true
+        }
+
+        // Признак выполненного входа в ЛК. Раньше заставка ожидания закрывала
+        // все индикаторы кабинета, и при нулевом балансе казалось, что вход
+        // не состоялся. Теперь видим «вы в кабинете» и баланс всегда.
+        Rectangle {
+            id: lkBadge
+            visible: backend.hasCurrentUser
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: statusBar.visible ? statusBar.height + 10 : 10
+            width: parent.width - 60
+            height: 110
+            radius: 16
+            color: Qt.rgba(0, 0, 0, 0.55)
+            border.color: themeItem.accentColor
+            border.width: 3
+            z: 3
+
+            Text {
+                anchors.left: parent.left
+                anchors.right: exitLkBtn.left
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 20
+                anchors.rightMargin: 10
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: I18n.tr("ВЫ В ЛИЧНОМ КАБИНЕТЕ") + " · "
+                      + I18n.tr("БАЛАНС") + " " + backend.balance + " ₽"
+                color: themeItem.accentColor
+                font.family: I18n.fontFamily
+                font.pixelSize: themeItem.fontSize + 6
+                font.bold: true
+            }
+
+            // Выход из аккаунта доступен даже при нулевом балансе —
+            // остальные сервисные кнопки под заставкой не видны.
+            ProgramButton {
+                id: exitLkBtn
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.rightMargin: 16
+                width: 180
+                height: parent.height - 24
+                text: I18n.tr("ВЫЙТИ")
+                centerText: true
+                prog_name.font.pointSize: themeItem.fontSize
+                onButtonClicked: backend.logout()
+            }
         }
 
         // Фиксированная высота: заставка теперь во всю высоту под шапкой,
@@ -1199,7 +1251,15 @@ Rectangle {
                     centerIcon: true
                     text: ""
 
-                    onButtonClicked: backend.showLogin()
+                    // Если уже вошли — кабинет открывается сразу (история),
+                    // а не форма повторного логина. При нулевом балансе это
+                    // единственный способ попасть в ЛК.
+                    onButtonClicked: {
+                        if (backend.hasCurrentUser)
+                            backend.requestHistory()
+                        else
+                            backend.showLogin()
+                    }
 
                     Text {
                         horizontalAlignment: Text.AlignHCenter
