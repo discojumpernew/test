@@ -112,6 +112,7 @@ ApplicationWindow {
                 if (note) {
                     note.resetNote()
                     note.fallAnim.restart()
+                    note.driftAnim.restart()
                     note.spinAnim.restart()
                 }
             }
@@ -132,14 +133,30 @@ ApplicationWindow {
                 id: note
                 width: 116
                 height: 58
-                x: (index * 167) % Math.max(1, moneyRainOverlay.width - width)
-                y: -100 - (index % 5) * 70
-                rotation: (index % 2 === 0 ? -18 : 18)
+                x: 0
+                y: -100
+                rotation: 0
                 opacity: 0.96
 
+                // Случайные параметры пересчитываются при каждом запуске дождя.
+                property real startX: 0
+                property real startY: -100
+                property real driftX: 0
+                property real fallDuration: 2100
+                property real startRot: 0
+                property real endRot: 0
+
                 function resetNote() {
-                    y = -100 - (index % 5) * 70
-                    rotation = (index % 2 === 0 ? -18 : 18)
+                    var span = Math.max(1, moneyRainOverlay.width - width)
+                    startX = Math.random() * span
+                    startY = -80 - Math.random() * 420
+                    driftX = (Math.random() - 0.5) * 160
+                    startRot = (Math.random() - 0.5) * 60
+                    endRot = startRot + (Math.random() - 0.5) * 360
+                    fallDuration = 1900 + Math.random() * 1000
+                    x = startX
+                    y = startY
+                    rotation = startRot
                     opacity = 0.96
                 }
 
@@ -152,18 +169,27 @@ ApplicationWindow {
 
                 NumberAnimation on y {
                     id: fallAnim
-                    from: -100 - (index % 5) * 70
+                    from: note.startY
                     to: moneyRainOverlay.height + 120
-                    duration: 2100 + (index % 6) * 160
+                    duration: note.fallDuration
                     easing.type: Easing.InQuad
+                    running: false
+                }
+
+                NumberAnimation on x {
+                    id: driftAnim
+                    from: note.startX
+                    to: note.startX + note.driftX
+                    duration: note.fallDuration
+                    easing.type: Easing.Linear
                     running: false
                 }
 
                 NumberAnimation on rotation {
                     id: spinAnim
-                    from: (index % 2 === 0 ? -18 : 18)
-                    to: (index % 2 === 0 ? 140 : -140)
-                    duration: 2100 + (index % 6) * 160
+                    from: note.startRot
+                    to: note.endRot
+                    duration: note.fallDuration
                     easing.type: Easing.Linear
                     running: false
                 }
