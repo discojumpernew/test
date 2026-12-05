@@ -981,7 +981,6 @@ Rectangle {
 
         ProgramButton {
             id: instruction_btn
-            visible: false // инструкция убрана из интерфейса по просьбе босса
             darkTheme: container.darkTheme
             width: (parent.width - 80) / 5
             height: parent.height
@@ -1019,13 +1018,20 @@ Rectangle {
         z: 500
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: waterRect.top
+        // Закрываем ВСЮ область под шапкой: баланс и время в режиме
+        // ожидания не показываются, остаются только 4 большие кнопки.
+        anchors.top: header.bottom
         anchors.bottom: parent.bottom
 
         Rectangle {
             anchors.fill: parent
             color: themeItem.appBackground
-            opacity: 0.94
+        }
+
+        // Не даём кликам «проваливаться» на спрятанные кнопки баланса/времени.
+        // Без z: кнопки-будущие сиблинги (Column ниже) рисуются поверх и кликаются.
+        MouseArea {
+            anchors.fill: parent
         }
 
         // Верхняя панель статуса: отсутствие контроллера (офлайн-режим).
@@ -1069,6 +1075,10 @@ Rectangle {
             font.bold: true
         }
 
+        // Фиксированная высота: заставка теперь во всю высоту под шапкой,
+        // но кнопки остаются большими и не залезают под статус/подсказку.
+        property real splashBtnHeight: Constants.height / 3
+
         Column {
             anchors.centerIn: parent
             spacing: 24
@@ -1082,11 +1092,11 @@ Rectangle {
                     id: splash_pay
                     darkTheme: container.darkTheme
                     width: (parent.width - 24) / 2
-                    height: (waitingSplash.height - 24) / 2
+                    height: waitingSplash.splashBtnHeight
                     enableBorder: true
                     iconSource: "qrc:balanceIcon"
-                    iconSize: 0.55
-                    iconOffsetY: -40
+                    iconSize: 0.5
+                    centerIcon: true
                     text: ""
 
                     onButtonClicked: backend.requestPayment()
@@ -1112,12 +1122,12 @@ Rectangle {
                     id: splash_gates
                     darkTheme: container.darkTheme
                     width: (parent.width - 24) / 2
-                    height: (waitingSplash.height - 24) / 2
+                    height: waitingSplash.splashBtnHeight
                     enableBorder: true
                     // Был пустой — на второй кнопке ворот не было лого.
                     iconSource: "qrc:gateIcon"
-                    iconSize: 0.46
-                    iconOffsetY: -40
+                    iconSize: 0.44
+                    centerIcon: true
                     text: ""
 
                     onButtonClicked: {
@@ -1150,14 +1160,13 @@ Rectangle {
 
                 ProgramButton {
                     id: splash_instruction
-                    visible: false // инструкция убрана из интерфейса по просьбе босса
                     darkTheme: container.darkTheme
                     width: (parent.width - 24) / 2
-                    height: (waitingSplash.height - 24) / 2
+                    height: waitingSplash.splashBtnHeight
                     enableBorder: true
                     iconSource: "qrc:instructionIcon"
-                    iconSize: 0.5
-                    iconOffsetY: -40
+                    iconSize: 0.48
+                    centerIcon: true
                     text: ""
 
                     onButtonClicked: backend.showInstruction()
@@ -1183,11 +1192,11 @@ Rectangle {
                     id: splash_login
                     darkTheme: container.darkTheme
                     width: (parent.width - 24) / 2
-                    height: (waitingSplash.height - 24) / 2
+                    height: waitingSplash.splashBtnHeight
                     enableBorder: true
                     iconSource: "qrc:loginIcon"
-                    iconSize: 0.5
-                    iconOffsetY: -40
+                    iconSize: 0.48
+                    centerIcon: true
                     text: ""
 
                     onButtonClicked: backend.showLogin()

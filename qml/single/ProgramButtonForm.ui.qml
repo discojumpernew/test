@@ -22,6 +22,9 @@ Item {
     property string iconSource: ""
     property real iconSize: 0.6
     property int iconOffsetY: -10
+    // true — иконка строго по центру кнопки (для крупных кнопок ожидания).
+    // По умолчанию false: у кнопок программ иконка сверху, подпись внизу.
+    property bool centerIcon: false
     // true — подпись по центру кнопки (для служебных кнопок: ВЫЙТИ, СОХРАНИТЬ и т.п.),
     // false (по умолчанию) — подпись внизу, как на кнопках программ мойки
     property bool centerText: false
@@ -68,8 +71,11 @@ Item {
         height: parent.height * iconSize
         fillMode: Image.PreserveAspectFit
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: iconOffsetY
+        // Центрируем иконку по вертикали целиком (const centerIcon), либо
+        // ставим сверху со старым смещением (кнопки программ с подписью внизу).
+        anchors.verticalCenter: centerIcon ? parent.verticalCenter : undefined
+        anchors.top: centerIcon ? undefined : parent.top
+        anchors.topMargin: centerIcon ? 0 : iconOffsetY
         z: 10
     }
 
