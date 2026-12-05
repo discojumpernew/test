@@ -77,7 +77,7 @@ Item {
         // Кнопка Назад в правом верхнем углу
         ProgramButton {
             id: cash_back_btn
-            text: "Назад"
+            text: I18n.tr("Назад")
             centerText: true
             width: 240
             height: 100
@@ -96,7 +96,7 @@ Item {
         Text {
             anchors.centerIn: parent
             width: parent.width * 8 / 10
-            text: "Внесите необходимую сумму в купюроприемник — она автоматически поступит на счет."
+            text: I18n.tr("Внесите необходимую сумму в купюроприемник — она автоматически поступит на счет.")
             color: themeItem.textColor          // ← из темы
             font.pointSize: 32
             font.bold: true

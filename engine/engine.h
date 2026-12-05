@@ -52,6 +52,17 @@ public:
     // оплата блокируется, в интерфейсе показывается предупреждение.
     Q_PROPERTY(bool plcOffline READ plcOffline NOTIFY plcOfflineChanged)
 
+    // === Язык интерфейса (ru / en / zh) ===
+    Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
+    QString language() const { return m_language; }
+    void setLanguage(const QString& v);
+
+    // === Ручная мойка для персонала: без списания и без таймера ===
+    Q_PROPERTY(bool manualWash READ manualWash NOTIFY manualWashChanged)
+    bool manualWash() const { return m_manualWash; }
+    Q_INVOKABLE void startManualWash();
+    Q_INVOKABLE void stopManualWash();
+
     Q_INVOKABLE void submitIdCode(const QString& code);
 
     // Оплата из заставки ожидания: без связи с контроллером не пускаем в оплату,
@@ -216,6 +227,8 @@ signals:
     void payCardChanged();
     void adminSettingsSaved(bool ok);
     void buttonMasksChanged();
+    void languageChanged();
+    void manualWashChanged();
     void showAdmin();
 
     void successPay(int value);
@@ -398,6 +411,10 @@ private:
     int settingsPollCounter_ { 0 };
 
     // Админ-настройки (грузятся из terminal_settings, дефолты — classic/всё включено)
+    QString m_language { "ru" };
+    bool m_manualWash { false };
+    int manualSavedBalance_ { 0 };
+
     QString m_designTheme { "classic" };
     bool m_progTurbo { true };
     bool m_progVacuum { true };

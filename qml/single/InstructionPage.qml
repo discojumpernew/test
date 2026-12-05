@@ -33,7 +33,7 @@ Item {
 
         ProgramButton {
             id: price_list_back
-            text: "Назад"
+            text: I18n.tr("Назад")
             centerText: true
             width: 370
             height: 100

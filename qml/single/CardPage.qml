@@ -54,7 +54,7 @@ Item {
             }
 
             Text {
-                text: "Воспользуйтесь\nтерминалом слева"
+                text: I18n.tr("Воспользуйтесь\nтерминалом слева")
 
                 color: themeItem.textColor // ← из темы
                 font.pointSize: 32
@@ -70,7 +70,7 @@ Item {
         // Кнопка Назад
         ProgramButton {
             id: price_list_back
-            text: "Назад"
+            text: I18n.tr("Назад")
 
             centerText: true
 

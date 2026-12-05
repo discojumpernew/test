@@ -75,8 +75,27 @@ void YooMoneyQRHandler::startNextRequest()
     m_curlProcess->start("curl", args);
 }
 
+void YooMoneyQRHandler::cancelAll()
+{
+    m_cancelled = true;
+    m_statusTimer->stop();
+
+    if (m_curlProcess->state() != QProcess::NotRunning)
+        m_curlProcess->kill();
+    m_isProcessRunning = false;
+
+    m_requestQueue.clear();
+    m_highPriorityQueue.clear();
+    m_paymentStatuses.clear();
+    m_paymentCreatedAtSec.clear();
+    m_confirmationUrl.clear();
+    m_errorString.clear();
+    qDebug() << "Payment session cancelled by user";
+}
+
 void YooMoneyQRHandler::createPayment(const QString& amount, const QString& description)
 {
+    m_cancelled = false; // новая сессия оплаты — старые ответы уже не придут
     bool ok;
     double amountValue = amount.toDouble(&ok);
 
@@ -140,6 +159,8 @@ void YooMoneyQRHandler::createPayment(const QString& amount, const QString& desc
 
 void YooMoneyQRHandler::onStatusCheckTimeout()
 {
+    if (m_cancelled)
+        return;
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     for (auto it = m_paymentStatuses.constBegin(); it != m_paymentStatuses.constEnd();) {
         const qint64 created = m_paymentCreatedAtSec.value(it.key(), 0);
@@ -192,6 +213,12 @@ void YooMoneyQRHandler::checkPaymentStatus(const QString& paymentId)
 void YooMoneyQRHandler::onCurlFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
     m_isProcessRunning = false;
+    if (m_cancelled) {
+        // Пользователь уже ушёл из оплаты: старый ответ не должен
+        // выкинуть экран на прошлый QR или начислить деньги.
+        m_curlProcess->readAllStandardOutput();
+        return;
+    }
 
     if (exitStatus != QProcess::NormalExit || exitCode != 0) {
         m_errorString = m_curlProcess->errorString();
@@ -220,6 +247,8 @@ void YooMoneyQRHandler::clearQueueForPayment(const QString& paymentId)
 
 void YooMoneyQRHandler::parsePaymentResponse(const QByteArray& response)
 {
+    if (m_cancelled)
+        return;
     QJsonDocument doc = QJsonDocument::fromJson(response);
 
     if (doc.isNull()) {

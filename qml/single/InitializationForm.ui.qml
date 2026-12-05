@@ -33,7 +33,7 @@ Item {
         id: label
         anchors.centerIn: parent
         font.weight: Font.ExtraBold
-        text: qsTr("ИНИЦИАЛИЗАЦИЯ")
+        text: I18n.tr("ИНИЦИАЛИЗАЦИЯ")
         font.pixelSize: 80
         font.bold: false
         color: themeItem.textColor // ← из темы

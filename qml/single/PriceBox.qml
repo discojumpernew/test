@@ -85,7 +85,7 @@ Rectangle {
             }
 
             Text {
-                text: "мин"
+                text: I18n.tr("мин")
                 color: themeItem.buttonTextColor          // ← из темы
                 font.pointSize: 18
                 font.bold: true

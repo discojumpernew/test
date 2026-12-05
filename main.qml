@@ -9,7 +9,7 @@ import "qml/single"
 ApplicationWindow {
     id: window
     visible: true
-    title: qsTr("IPS4MCO")
+    title: I18n.tr("IPS4MCO")
     flags: Qt.Window | Qt.WindowTitleHint | Qt.CustomizeWindowHint
            | Qt.WindowCloseButtonHint | Qt.WindowStaysOnTopHint | Qt.FramelessWindowHint
 
@@ -22,6 +22,26 @@ ApplicationWindow {
     signal qmlClerButtonStateWallet
 
     property bool isErrorColorCFG: false
+    property int currentPage: -1
+
+    FontLoader {
+        id: appFont
+        source: "qrc:/fonts/TerminatorGenisys.ttf"
+        // Шрифт из qrc может иметь имя, отличное от имени файла —
+        // берём имя у загруженного FontLoader, а не хардкодим.
+        onStatusChanged: {
+            if (status === FontLoader.Ready && name && name.length)
+                I18n.baseFontFamily = name
+        }
+    }
+
+    // Любой уход со страницы оплаты мгновенно завершает сессию оплаты:
+    // старый WebEngineView/таймеры и запоздавший ответ ЮKassa больше не
+    // должны перехватывать следующий платёж.
+    function leavePayment() {
+        if (currentPage === Constants.sbp)
+            p_sbp.cancelPayment()
+    }
 
     Rectangle {
         id: modalOverlay
@@ -42,6 +62,9 @@ ApplicationWindow {
 
     function changePage(page) {
         Qt.inputMethod.hide()
+        leavePayment()
+        currentPage = page
+        idleTimer.restart()
         var visible_page = [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
         visible_page[page] = true
 
@@ -135,7 +158,10 @@ ApplicationWindow {
                 p_session.resetButtons()
             }
 
-            if (p_initialization.visible && backend.hasIdCode) {
+            // Раньше при входе с нулевым балансом оставался пустой экран:
+            // принудительно показываем сессию с заставкой ожидания.
+            if ((isWaiting && backend.hasCurrentUser)
+                    || (p_initialization.visible && backend.hasIdCode)) {
                 changePage(Constants.session)
             }
         }
@@ -145,6 +171,7 @@ ApplicationWindow {
         }
 
         function onShowSbp() {
+            p_sbp.cancelPayment()
             p_sbp.resetStackView()
             changePage(Constants.sbp)
         }
@@ -288,5 +315,110 @@ ApplicationWindow {
         id: p_admin
         visible: false
         darkTheme: window.darkTheme
+    }
+
+    // === Переключатель языка: RU / EN / ZH (RU по умолчанию) ===
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 8
+        spacing: 8
+        z: 1000
+
+        Repeater {
+            model: ["RU", "EN", "ZH"]
+            delegate: Rectangle {
+                width: 78
+                height: 54
+                radius: 10
+                color: {
+                    var code = modelData === "RU" ? "ru" : (modelData === "EN" ? "en" : "zh")
+                    return I18n.language === code ? "#00e3f2" : "#202830"
+                }
+                border.color: "#7bdafa"
+                border.width: 2
+                Text {
+                    anchors.centerIn: parent
+                    text: modelData
+                    color: I18n.language === (modelData === "RU" ? "ru" : (modelData === "EN" ? "en" : "zh"))
+                           ? "#0a0a0a" : "#d3dce2"
+                    font.pointSize: 20
+                    font.bold: true
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        var code = modelData === "RU" ? "ru" : (modelData === "EN" ? "en" : "zh")
+                        if (I18n.language !== code) {
+                            I18n.language = code
+                            backend.adminSaveSettings({"language": code})
+                        }
+                        idleTimer.restart()
+                    }
+                }
+            }
+        }
+    }
+
+    // === Выход из ручной мойки (только пока она активна) ===
+    ProgramButton {
+        visible: backend.manualWash
+        text: I18n.tr("ВЫХОД ИЗ РУЧНОЙ МОЙКИ")
+        centerText: true
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 140
+        anchors.rightMargin: 20
+        width: 420
+        height: 90
+        z: 1000
+        prog_name.font.pointSize: 26
+        onButtonClicked: backend.stopManualWash()
+    }
+
+    // === Заставка спящего режима: 3 минуты без навигации ===
+    Timer {
+        id: idleTimer
+        interval: 180000
+        repeat: false
+        running: true
+        onTriggered: idleSplash.visible = true
+    }
+
+    Rectangle {
+        id: idleSplash
+        anchors.fill: parent
+        visible: false
+        color: "#000000"
+        z: 1001
+
+        Image {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: -100
+            source: "qrc:logoIm"
+            width: 460
+            height: 230
+            fillMode: Image.PreserveAspectFit
+        }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.verticalCenter
+            anchors.topMargin: 120
+            text: I18n.tr("КОСНИТЕСЬ ЭКРАНА")
+            color: "#00e3f2"
+            font.family: I18n.fontFamily
+            font.pointSize: 40
+            font.bold: true
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                idleSplash.visible = false
+                idleTimer.restart()
+            }
+        }
     }
 }

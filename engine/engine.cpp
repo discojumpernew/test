@@ -911,6 +911,8 @@ quint16 Engine::BalanceRoutine()
 // ==========================================================
 void Engine::LogRevenueDelta(int delta)
 {
+    if (m_manualWash) // ручная мойка персонала — выручкой не является
+        return;
     if (delta <= 0 || offlineMode_ || state == States::Initialization)
         return;
 
@@ -953,6 +955,11 @@ int Engine::balance() const
 
 void Engine::setBalance(int balance)
 {
+    // Ручная мойка: ПЛК списывает с временного баланса, но мы не меняем ни UI,
+    // ни БД — при выходе вернём настоящий баланс.
+    if (m_manualWash)
+        return;
+
     // === Учёт выручки: дельта баланса от ПЛК ===
     if (firstBalanceSync_) {
         // первое чтение после старта: в регистре может остаться баланс
@@ -1170,6 +1177,62 @@ QString Engine::appVersion() const
     return QString::fromLatin1(APP_VERSION);
 }
 
+void Engine::setLanguage(const QString& v)
+{
+    // Только три поддерживаемых языка; всё остальное игнорируем.
+    const QString next = (v == "en" || v == "zh") ? v : QStringLiteral("ru");
+    if (m_language == next)
+        return;
+    m_language = next;
+    emit languageChanged();
+}
+
+// ============================================================
+// Ручная мойка для персонала.
+// ПЛК тарифицирует сам: чтобы мойка была бесплатной и без таймера,
+// временно записываем в него большой баланс, а при выходе возвращаем
+// настоящий. В БД и выручку эти изменения не попадают.
+// ============================================================
+void Engine::startManualWash()
+{
+    if (m_manualWash)
+        return;
+    manualSavedBalance_ = m_balance;
+    m_manualWash = true;
+    // Не даём BalanceRoutine записать служебный сброс/старый баланс,
+    // пока идёт бесплатная мойка.
+    reset_balance = false;
+    add_balance = false;
+    emit manualWashChanged();
+
+    if (modbusController && modbusController->isConnected())
+        modbusController->writeNewBalance(60000);
+
+    emit showWaiting(false);
+    emit showSession(0);
+    qInfo() << "manual wash started, balance kept:" << manualSavedBalance_;
+}
+
+void Engine::stopManualWash()
+{
+    if (!m_manualWash)
+        return;
+    m_manualWash = false;
+    emit manualWashChanged();
+
+    // Возвращаем настоящий баланс в ПЛК тем же путём, что и пополнение:
+    // BalanceRoutine дождётся подтверждения из рег.6 и снимет флаг.
+    reset_balance = false;
+    add_balance = true;
+    newBalance = static_cast<quint16>(manualSavedBalance_);
+    if (modbusController && modbusController->isConnected())
+        modbusController->writeNewBalance(newBalance);
+
+    emit showWaiting(true);
+    emit showSession(0);
+    qInfo() << "manual wash stopped, balance restored:" << manualSavedBalance_;
+}
+
 void Engine::LoadIdentity()
 {
     QFile file(appdir + FILE_PATH_ID_CONFIG);
@@ -1365,6 +1428,8 @@ void Engine::OnTerminalSettingsResultDB(quint64 qId, QVariantMap settings)
 {
     activeRequests_.remove(qId);
 
+    if (settings.contains("language"))
+        setLanguage(settings.value("language").toString());
     if (settings.contains("design"))
         setDesignTheme(settings.value("design").toString());
     if (settings.contains("rate_cleaner"))

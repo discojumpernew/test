@@ -40,14 +40,14 @@ Rectangle {
             color: themeItem.titleColor
             font.pixelSize: 60
             font.bold: true
-            font.family: myFont.name
+            font.family: I18n.fontFamily
         }
 
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: "Работа поста приостановлена администратором.\nID код: " + (backend.hasIdCode ? backend.idCode : "—") +
+            text: I18n.tr("Работа поста приостановлена администратором.\nID код: ") + (backend.hasIdCode ? backend.idCode : "—") +
                   "\nДля разблокировки обратитесь к администратору автомойки."
             color: themeItem.textColor
             font.pixelSize: 28

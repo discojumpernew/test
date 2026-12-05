@@ -25,6 +25,16 @@ Item {
         stackView.push(mainPage)
     }
 
+    // Выход из оплаты — всё завершаем сразу: умерщвляем curl, чистим
+    // очередь, останавливаем таймеры и сбрасываем стек. Иначе следующий
+    // платёж получает запоздавший confirmationUrl предыдущего.
+    function cancelPayment() {
+        handler.cancelAll()
+        errorDialog.close()
+        Qt.inputMethod.hide()
+        resetStackView()
+    }
+
     InputPanel {
         id: keyboard
         z: 1000
@@ -64,7 +74,7 @@ Item {
                         Layout.alignment: Qt.AlignRight
                         ProgramButton {
                             id: spb_back_btn
-                            text: "Назад"
+                            text: I18n.tr("Назад")
                             centerText: true
                             width: 240
                             height: 100
@@ -74,7 +84,7 @@ Item {
                     }
 
                     Label {
-                        text: "Выберите сумму пополнения"
+                        text: I18n.tr("Выберите сумму пополнения")
                         color: themeItem.textColor // ← из темы
                         font.pointSize: 38
                         Layout.alignment: Qt.AlignHCenter
@@ -115,7 +125,7 @@ Item {
 
                         Label {
                             id: currentAmountLabel
-                            text: "Текущая сумма: " + currentAmount.toFixed(
+                            text: I18n.tr("Текущая сумма: ") + currentAmount.toFixed(
                                       2) + " ₽"
                             color: themeItem.textColor // ← из темы
                             font.pointSize: 32
@@ -132,15 +142,18 @@ Item {
                     }
 
                     ProgramButton {
-                        text: "Оплатить"
+                        text: I18n.tr("Оплатить")
                         Layout.alignment: Qt.AlignHCenter
                         Layout.preferredWidth: 400
                         Layout.preferredHeight: 100
                         prog_name.font.pointSize: 36
                         onButtonClicked: {
+                            // Один активный платёж: новый запрос не должен
+                            // пересекаться с предыдущим (причина «через раз»).
+                            handler.cancelAll()
                             handler.createPayment(
                                 currentAmount.toFixed(2),
-                                "Платёж на " + currentAmount.toFixed(0))
+                                I18n.tr("Платёж на ") + currentAmount.toFixed(0))
                         }
                     }
                 }
@@ -413,7 +426,7 @@ Item {
                             width: parent.width - 40
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
-                            text: "ОТСКАНИРУЙТЕ QR-КОД В ПРИЛОЖЕНИИ БАНКА"
+                            text: I18n.tr("ОТСКАНИРУЙТЕ QR-КОД В ПРИЛОЖЕНИИ БАНКА")
                             color: themeItem.textColor
                             font.pointSize: 30
                             font.bold: true
@@ -463,7 +476,7 @@ Item {
                     }
 
                     ProgramButton {
-                        text: "Вернуться"
+                        text: I18n.tr("Вернуться")
                         Layout.fillWidth: true
                         Layout.preferredHeight: 90
                         prog_name.font.pointSize: 32
@@ -503,7 +516,7 @@ Item {
                             anchors.topMargin: 20
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
-                            text: "ГОТОВИМ QR-КОД"
+                            text: I18n.tr("ГОТОВИМ QR-КОД")
                             color: themeItem.textColor
                             font.pointSize: 40
                             font.bold: true
@@ -522,7 +535,7 @@ Item {
                         }
 
                         ProgramButton {
-                            text: "Отмена"
+                            text: I18n.tr("Отмена")
                             width: 300
                             height: 90
                             anchors.top: loadingHint.bottom
@@ -545,7 +558,7 @@ Item {
                     width: parent.width - 60
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
-                    text: "ОТСКАНИРУЙТЕ QR-КОД НА ЭКРАНЕ"
+                    text: I18n.tr("ОТСКАНИРУЙТЕ QR-КОД НА ЭКРАНЕ")
                     color: themeItem.textColor
                     font.pointSize: 28
                     font.bold: true
@@ -555,7 +568,7 @@ Item {
 
         Dialog {
             id: errorDialog
-            title: "Ошибка"
+            title: I18n.tr("Ошибка")
             anchors.centerIn: parent
             modal: true
 
@@ -574,7 +587,7 @@ Item {
             function onErrorOccurred(error) {
                 // Раньше писали в errorDialog.text — у Dialog нет такого
                 // свойства, сообщение терялось, а QML ругался в консоль.
-                errorText.text = "Ошибка: " + error
+                errorText.text = I18n.tr("Ошибка: ") + error
                 errorDialog.open()
             }
             function onConfirmationUrlReceived(paymentId, url) {

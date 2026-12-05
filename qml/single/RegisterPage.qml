@@ -177,7 +177,7 @@ Item {
         // Кнопка Назад
         ProgramButton {
             id: register_back_btn
-            text: "Назад"
+            text: I18n.tr("Назад")
             width: 240
             height: 100
             anchors.top: parent.top
@@ -201,7 +201,7 @@ Item {
 
             // Заголовок
             Text {
-                text: "Регистрация"
+                text: I18n.tr("Регистрация")
                 color: themeItem.textColor // ← из темы
                 font.pointSize: 38
                 font.bold: true
@@ -230,7 +230,7 @@ Item {
 
             TextField {
                 id: passwordField
-                placeholderText: "4-значный пароль"
+                placeholderText: I18n.tr("4-значный пароль")
                 echoMode: TextInput.Password
                 font.pointSize: 32
                 readOnly: true
@@ -249,7 +249,7 @@ Item {
 
             // Кнопка "Зарегистрироваться"
             ProgramButton {
-                text: "Зарегистрироваться"
+                text: I18n.tr("Зарегистрироваться")
                 width: parent.width
                 height: 100
                 prog_name.font.pointSize: 38

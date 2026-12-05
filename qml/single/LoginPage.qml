@@ -172,7 +172,7 @@ Item {
         // Кнопка Назад в правом верхнем углу
         ProgramButton {
             id: login_back_btn
-            text: "Назад"
+            text: I18n.tr("Назад")
             centerText: true
             width: 240
             height: 100
@@ -199,7 +199,7 @@ Item {
 
             // Заголовок
             Text {
-                text: "Вход в личный кабинет"
+                text: I18n.tr("Вход в личный кабинет")
                 color: themeItem.textColor // ← из темы
                 font.pointSize: 38
                 font.bold: true
@@ -232,7 +232,7 @@ Item {
             // Поле ввода пароля
             TextField {
                 id: passwordField
-                placeholderText: "Пароль"
+                placeholderText: I18n.tr("Пароль")
                 echoMode: TextInput.Password
                 font.pointSize: 32
                 width: parent.width
@@ -258,7 +258,7 @@ Item {
 
                 // Кнопка "Принять"
                 ProgramButton {
-                    text: "Принять"
+                    text: I18n.tr("Принять")
                     width: parent.width / 2 - 10
                     height: 100
                     prog_name.font.pointSize: 38
@@ -278,7 +278,7 @@ Item {
 
                 // Кнопка "Регистрация"
                 ProgramButton {
-                    text: "Регистрация"
+                    text: I18n.tr("Регистрация")
                     width: parent.width / 2 - 10
                     height: 100
                     prog_name.font.pointSize: 38

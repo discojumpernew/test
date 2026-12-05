@@ -40,7 +40,7 @@ Rectangle {
 
         Label {
             id: label
-            text: "Ожидание ответа"
+            text: I18n.tr("Ожидание ответа")
             font.pixelSize: 60
             horizontalAlignment: Text.AlignHCenter
             Layout.alignment: Qt.AlignHCenter
@@ -48,7 +48,7 @@ Rectangle {
         }
 
         ProgramButton {
-            text: "Отмена"
+            text: I18n.tr("Отмена")
             prog_name.font.pointSize: 60
             height: 80
             onButtonClicked: {

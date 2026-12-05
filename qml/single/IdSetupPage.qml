@@ -89,18 +89,18 @@ Rectangle {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: "АКТИВАЦИЯ ПОСТА"
+            text: I18n.tr("АКТИВАЦИЯ ПОСТА")
             color: themeItem.titleColor
             font.pixelSize: 64
             font.bold: true
-            font.family: myFont.name
+            font.family: I18n.fontFamily
         }
 
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: "Введите ID код, выданный администратором.\nКод определяет автомойку и пост, на котором установлен терминал."
+            text: I18n.tr("Введите ID код, выданный администратором.\nКод определяет автомойку и пост, на котором установлен терминал.")
             color: themeItem.textColor
             font.pixelSize: 26
             font.family: themeItem.fontFamily
@@ -136,7 +136,7 @@ Rectangle {
                 font.pixelSize: 64
                 font.bold: true
                 font.letterSpacing: 6
-                font.family: myFont.name
+                font.family: I18n.fontFamily
             }
         }
 
@@ -170,7 +170,7 @@ Rectangle {
                     darkTheme: container.darkTheme
                     width: parent.width
                     height: (parent.height - 30) / 2
-                    text: "ПОДТВЕРДИТЬ"
+                    text: I18n.tr("ПОДТВЕРДИТЬ")
 
                     onButtonClicked: {
                         backend.submitIdCode(codeInput.text)
@@ -182,7 +182,7 @@ Rectangle {
                     darkTheme: container.darkTheme
                     width: parent.width
                     height: (parent.height - 30) / 2
-                    text: "ОЧИСТИТЬ"
+                    text: I18n.tr("ОЧИСТИТЬ")
 
                     onButtonClicked: {
                         codeInput.text = ""

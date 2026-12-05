@@ -24,6 +24,9 @@ public:
     Q_INVOKABLE void createPayment(const QString& amount, const QString& description);
     Q_INVOKABLE void checkPaymentStatus(const QString& paymentId);
     Q_INVOKABLE void stopStatusTimer() { m_statusTimer->stop(); }
+    // Немедленно закрыть текущую сессию оплаты: больше никаких opacity
+    // от старого платежа, очередей curl и запоздавших confirmationUrl.
+    Q_INVOKABLE void cancelAll();
 
 signals:
     void errorOccurred(const QString& error);
@@ -42,6 +45,7 @@ private:
     QMap<QString, QString> m_paymentStatuses;
     QMap<QString, qint64> m_paymentCreatedAtSec; // когда платёж создан (epoch) — для чистки брошенных
     bool m_isProcessRunning;
+    bool m_cancelled { false }; // true после выхода из оплаты — старые ответы игнорируются
     QQueue<QStringList> m_requestQueue;
     QQueue<QStringList> m_highPriorityQueue;
 

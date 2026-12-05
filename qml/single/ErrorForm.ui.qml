@@ -43,7 +43,7 @@ Item {
         color: themeItem.textColor          // ← из темы
         font.weight: Font.ExtraBold
 
-        text: qsTr("СИСТЕМА\nНЕ ОБСЛУЖИВАЕТСЯ")
+        text: I18n.tr("СИСТЕМА\nНЕ ОБСЛУЖИВАЕТСЯ")
     }
 
     Text {
@@ -57,6 +57,6 @@ Item {
         color: themeItem.textColor          // ← из темы
         font.weight: Font.ExtraBold
 
-        text: qsTr("Код: ")
+        text: I18n.tr("Код: ")
     }
 }

@@ -2,6 +2,7 @@
     <qresource prefix="/">
         <file>main.qml</file>
         <file>imports/IPS4MCO/Constants.qml</file>
+        <file>imports/IPS4MCO/I18n.qml</file>
         <file>imports/IPS4MCO/qmldir</file>
         <file>qml/single/Session.qml</file>
         <file>qml/single/SessionForm.ui.qml</file>

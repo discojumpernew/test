@@ -22,7 +22,7 @@ Item {
         // Кнопка Назад в правом верхнем углу
         ProgramButton {
             id: psection_back_btn
-            text: "Назад"
+            text: I18n.tr("Назад")
             centerText: true
             width: 240
             height: 100
@@ -61,7 +61,7 @@ Item {
 
             // Заголовок
             Text {
-                text: "Выберите способ оплаты"
+                text: I18n.tr("Выберите способ оплаты")
                 color: themeItem.textColor          // ← из темы
                 font.pointSize: 32
                 font.bold: true
@@ -80,7 +80,7 @@ Item {
                     visible: payCol.cashVisible
                     width: payCol.btnWidth(payCol.rowBtnCount)
                     height: 300
-                    text: "Наличные"
+                    text: I18n.tr("Наличные")
                     centerText: true
                     prog_name.font.pointSize: 48
 
@@ -121,7 +121,7 @@ Item {
                 width: payCol.btnWidth(payCol.rowBtnCount + (payCol.cardVisible ? 1 : 0))
                 height: 300
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Картой"
+                text: I18n.tr("Картой")
                 centerText: true
                 prog_name.font.pointSize: 48
 

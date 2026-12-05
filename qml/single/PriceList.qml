@@ -49,7 +49,7 @@ Item {
 
         ProgramButton {
             id: price_list_back
-            text: "Назад"
+            text: I18n.tr("Назад")
             centerText: true
             width: 370
             height: 100
@@ -70,12 +70,12 @@ Item {
             anchors.top: price_list_back.bottom
             anchors.topMargin: 10
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "ПРАЙС-ЛИСТ"
+            text: I18n.tr("ПРАЙС-ЛИСТ")
             color: themeItem.textColor
             font.pointSize: 44
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
-            font.family: myFont.name
+            font.family: I18n.fontFamily
         }
 
         Column {
@@ -96,7 +96,7 @@ Item {
                     id: price1
                     height: parent.height
                     width: (parent.width - 10) / 2
-                    box_name.text: "ПЫЛЕСОС"
+                    box_name.text: I18n.tr("ПЫЛЕСОС")
                     padding_from_name: 60
                     backgroundImage: "qrc:vacuum"
                 }
@@ -104,7 +104,7 @@ Item {
                     id: price2
                     height: parent.height
                     width: (parent.width - 10) / 2
-                    box_name.text: "ТУРБО СУШКА"
+                    box_name.text: I18n.tr("ТУРБО СУШКА")
                     padding_from_name: 60
                     backgroundImage: "qrc:turbo"
                 }
@@ -120,7 +120,7 @@ Item {
                     id: price3
                     height: parent.height
                     width: (parent.width - 10) / 2
-                    box_name.text: "ВОДА"
+                    box_name.text: I18n.tr("ВОДА")
                     padding_from_name: 60
                     backgroundImage: "qrc:water"
                 }
@@ -128,7 +128,7 @@ Item {
                     id: price4
                     height: parent.height
                     width: (parent.width - 10) / 2
-                    box_name.text: "АКТИВНАЯ ХИМИЯ"
+                    box_name.text: I18n.tr("АКТИВНАЯ ХИМИЯ")
                     padding_from_name: 60
                     backgroundImage: "qrc:chemistry"
                 }
@@ -144,7 +144,7 @@ Item {
                     id: price5
                     height: parent.height
                     width: (parent.width - 10 * 2) / 3
-                    box_name.text: "ПЕНА"
+                    box_name.text: I18n.tr("ПЕНА")
                     padding_from_name: 20
                     backgroundImage: "qrc:foam"
                 }
@@ -152,7 +152,7 @@ Item {
                     id: price6
                     height: parent.height
                     width: (parent.width - 10 * 2) / 3
-                    box_name.text: "ВОСК"
+                    box_name.text: I18n.tr("ВОСК")
                     padding_from_name: 20
                     backgroundImage: "qrc:wax"
                 }
@@ -160,7 +160,7 @@ Item {
                     id: price7
                     height: parent.height
                     width: (parent.width - 10 * 2) / 3
-                    box_name.text: "ПАУЗА"
+                    box_name.text: I18n.tr("ПАУЗА")
                     padding_from_name: 20
                     backgroundImage: "qrc:pause"
                 }

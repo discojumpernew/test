@@ -1,3 +1,4 @@
 module IPS4MCO
 Theme 1.0 ../../qml/single/Theme.qml
 singleton Constants 1.0 Constants.qml
+singleton I18n 1.0 I18n.qml

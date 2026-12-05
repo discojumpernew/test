@@ -127,12 +127,12 @@ Rectangle {
                 height: parent.height
                 anchors.verticalCenter: parent.verticalCenter
                 verticalAlignment: Text.AlignVCenter
-                text: "voda"
+                text: I18n.tr("voda")
                 color: "#ffffff"
                 font.pixelSize: 56
                 font.bold: true
                 font.letterSpacing: 2
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.styleName: "Bold Italic"
             }
 
@@ -158,7 +158,7 @@ Rectangle {
                 font.family: themeItem.fontFamily
                 font.weight: themeItem.fontWeight
                 color: "#ffffff"
-                text: "Self Service"
+                text: I18n.tr("Self Service")
             }
         }
     }
@@ -208,7 +208,7 @@ Rectangle {
 
         Text {
             id: label_balance
-            text: "БАЛАНС"
+            text: I18n.tr("БАЛАНС")
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 15
@@ -218,7 +218,7 @@ Rectangle {
             color: themeItem.secondaryTextColor
             font.bold: true
             font.pixelSize: themeItem.fontSizeLarge
-            font.family: myFont.name
+            font.family: I18n.fontFamily
         }
 
         Text {
@@ -324,8 +324,8 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 color: themeItem.secondaryTextColor
                 font.pixelSize: 50
-                text: "ВРЕМЯ"
-                font.family: myFont.name
+                text: I18n.tr("ВРЕМЯ")
+                font.family: I18n.fontFamily
             }
 
             Text {
@@ -385,12 +385,12 @@ Rectangle {
 
             Text {
                 id: headerText
-                text: "ЧИСТАЯ ВОДА"
+                text: I18n.tr("ЧИСТАЯ ВОДА")
                 color: themeItem.textColor
                 font.pointSize: themeItem.fontSizeSmall
                 minimumPointSize: themeItem.fontSizeSmall
                 fontSizeMode: Text.Fit
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -462,9 +462,9 @@ Rectangle {
 
                 Text {
                     horizontalAlignment: Text.AlignHCenter
-                    text: "ВОДА\nСЛАБОЕ\nДАВЛЕНИЕ"
+                    text: I18n.tr("ВОДА\nСЛАБОЕ\nДАВЛЕНИЕ")
                     color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                    font.family: myFont.name
+                    font.family: I18n.fontFamily
                     font.pointSize: themeItem.fontSize - 6
                     minimumPointSize: 14
                     fontSizeMode: Text.Fit
@@ -493,9 +493,9 @@ Rectangle {
 
                 Text {
                     horizontalAlignment: Text.AlignHCenter
-                    text: "ВОДА\nСРЕДНЕЕ\nДАВЛЕНИЕ"
+                    text: I18n.tr("ВОДА\nСРЕДНЕЕ\nДАВЛЕНИЕ")
                     color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                    font.family: myFont.name
+                    font.family: I18n.fontFamily
                     font.pointSize: themeItem.fontSize - 6
                     minimumPointSize: 14
                     fontSizeMode: Text.Fit
@@ -524,9 +524,9 @@ Rectangle {
 
                 Text {
                     horizontalAlignment: Text.AlignHCenter
-                    text: "ВОДА\nВЫСОКОЕ\nДАВЛЕНИЕ"
+                    text: I18n.tr("ВОДА\nВЫСОКОЕ\nДАВЛЕНИЕ")
                     color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                    font.family: myFont.name
+                    font.family: I18n.fontFamily
                     font.pointSize: themeItem.fontSize - 6
                     minimumPointSize: 14
                     fontSizeMode: Text.Fit
@@ -593,9 +593,9 @@ Rectangle {
                 minimumPointSize: themeItem.fontSizeSmall
                 fontSizeMode: Text.Fit
                 wrapMode: Text.WordWrap
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 color: themeItem.textColor
-                text: "ОСНОВНАЯ МОЙКА"
+                text: I18n.tr("ОСНОВНАЯ МОЙКА")
             }
 
             Rectangle {
@@ -650,9 +650,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ПЕНА\nРОЗОВАЯ"
+                text: I18n.tr("ПЕНА\nРОЗОВАЯ")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 4
                 font.weight: themeItem.fontWeight
                 anchors.left: parent.left
@@ -679,9 +679,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ПЕНА\nЖЕЛТАЯ"
+                text: I18n.tr("ПЕНА\nЖЕЛТАЯ")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 4
                 font.weight: themeItem.fontWeight
                 anchors.left: parent.left
@@ -708,9 +708,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ПЕНА\nБЕЛАЯ"
+                text: I18n.tr("ПЕНА\nБЕЛАЯ")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 4
                 font.weight: themeItem.fontWeight
                 anchors.left: parent.left
@@ -747,9 +747,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "АКТИВНАЯ\nХИМИЯ"
+                text: I18n.tr("АКТИВНАЯ\nХИМИЯ")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 8
                 font.weight: themeItem.fontWeight
                 anchors.left: parent.left
@@ -776,9 +776,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ВОСК"
+                text: I18n.tr("ВОСК")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 4
                 font.weight: themeItem.fontWeight
                 anchors.left: parent.left
@@ -805,9 +805,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ТУРБО\nСУШКА"
+                text: I18n.tr("ТУРБО\nСУШКА")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 8
                 font.weight: themeItem.fontWeight
                 anchors.left: parent.left
@@ -834,9 +834,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ПЫЛЕСОС"
+                text: I18n.tr("ПЫЛЕСОС")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 4
                 font.weight: themeItem.fontWeight
                 anchors.left: parent.left
@@ -872,9 +872,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ВОРОТА"
+                text: I18n.tr("ВОРОТА")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize + 2
                 minimumPointSize: 14
                 fontSizeMode: Text.Fit
@@ -902,9 +902,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ПАУЗА"
+                text: I18n.tr("ПАУЗА")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize + 2
                 minimumPointSize: 14
                 fontSizeMode: Text.Fit
@@ -934,7 +934,7 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 text: backend.hasCurrentUser ? "ВЫХОД ИЗ\nАККАУНТА" : "ВХОД В\nЛИЧНЫЙ\nКАБИНЕТ"
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 12
                 minimumPointSize: 11
                 fontSizeMode: Text.Fit
@@ -962,9 +962,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ПРАЙС"
+                text: I18n.tr("ПРАЙС")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize + 2
                 minimumPointSize: 14
                 fontSizeMode: Text.Fit
@@ -981,6 +981,7 @@ Rectangle {
 
         ProgramButton {
             id: instruction_btn
+            visible: false // инструкция убрана из интерфейса по просьбе босса
             darkTheme: container.darkTheme
             width: (parent.width - 80) / 5
             height: parent.height
@@ -992,9 +993,9 @@ Rectangle {
 
             Text {
                 horizontalAlignment: Text.AlignHCenter
-                text: "ИНСТРУКЦИЯ"
+                text: I18n.tr("ИНСТРУКЦИЯ")
                 color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pointSize: themeItem.fontSize - 12
                 minimumPointSize: 11
                 fontSizeMode: Text.Fit
@@ -1043,12 +1044,29 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.leftMargin: 30
                 anchors.verticalCenter: parent.verticalCenter
-                text: "НЕТ СВЯЗИ С ОБОРУДОВАНИЕМ"
+                text: I18n.tr("НЕТ СВЯЗИ С ОБОРУДОВАНИЕМ")
                 color: "#ff4040"
-                font.family: myFont.name
+                font.family: I18n.fontFamily
                 font.pixelSize: themeItem.fontSize
                 font.bold: true
             }
+        }
+
+        // Явная подсказка при входе в ЛК с нулевым балансом — вместо
+        // «пустого» экрана пользователь видит понятную причину.
+        Text {
+            visible: container.isWaiting && backend.hasCurrentUser && backend.balance === 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 10
+            width: parent.width - 60
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: I18n.tr("НЕДОСТАТОЧНО СРЕДСТВ · ПОПОЛНИТЕ БАЛАНС")
+            color: "#ff4040"
+            font.family: I18n.fontFamily
+            font.pointSize: themeItem.fontSize + 4
+            font.bold: true
         }
 
         Column {
@@ -1075,9 +1093,9 @@ Rectangle {
 
                     Text {
                         horizontalAlignment: Text.AlignHCenter
-                        text: "ОПЛАТИТЬ"
+                        text: I18n.tr("ОПЛАТИТЬ")
                         color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                        font.family: myFont.name
+                        font.family: I18n.fontFamily
                         font.pointSize: themeItem.fontSize + 4
                         font.weight: themeItem.fontWeight
                         anchors.left: parent.left
@@ -1096,8 +1114,9 @@ Rectangle {
                     width: (parent.width - 24) / 2
                     height: (waitingSplash.height - 24) / 2
                     enableBorder: true
-                    iconSource: ""
-                    iconSize: 0.5
+                    // Был пустой — на второй кнопке ворот не было лого.
+                    iconSource: "qrc:gateIcon"
+                    iconSize: 0.46
                     iconOffsetY: -40
                     text: ""
 
@@ -1109,9 +1128,9 @@ Rectangle {
 
                     Text {
                         horizontalAlignment: Text.AlignHCenter
-                        text: "ОТКРЫТЬ\nВОРОТА"
+                        text: I18n.tr("ОТКРЫТЬ\nВОРОТА")
                         color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                        font.family: myFont.name
+                        font.family: I18n.fontFamily
                         font.pointSize: themeItem.fontSize + 4
                         font.weight: themeItem.fontWeight
                         anchors.left: parent.left
@@ -1131,6 +1150,7 @@ Rectangle {
 
                 ProgramButton {
                     id: splash_instruction
+                    visible: false // инструкция убрана из интерфейса по просьбе босса
                     darkTheme: container.darkTheme
                     width: (parent.width - 24) / 2
                     height: (waitingSplash.height - 24) / 2
@@ -1144,9 +1164,9 @@ Rectangle {
 
                     Text {
                         horizontalAlignment: Text.AlignHCenter
-                        text: "ИНСТРУКЦИЯ"
+                        text: I18n.tr("ИНСТРУКЦИЯ")
                         color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                        font.family: myFont.name
+                        font.family: I18n.fontFamily
                         font.pointSize: themeItem.fontSize + 4
                         font.weight: themeItem.fontWeight
                         anchors.left: parent.left
@@ -1174,9 +1194,9 @@ Rectangle {
 
                     Text {
                         horizontalAlignment: Text.AlignHCenter
-                        text: "ЛИЧНЫЙ\nКАБИНЕТ"
+                        text: I18n.tr("ЛИЧНЫЙ\nКАБИНЕТ")
                         color: parent.checked ? themeItem.buttonActiveTextColor : themeItem.buttonTextColor
-                        font.family: myFont.name
+                        font.family: I18n.fontFamily
                         font.pointSize: themeItem.fontSize + 4
                         font.weight: themeItem.fontWeight
                         anchors.left: parent.left

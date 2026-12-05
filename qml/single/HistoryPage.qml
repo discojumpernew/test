@@ -27,7 +27,7 @@ Item {
 
         ProgramButton {
             id: history_back_btn
-            text: "Назад"
+            text: I18n.tr("Назад")
             centerText: true
             width: 240
             height: 100
@@ -52,7 +52,7 @@ Item {
             width: parent.width * 0.9
 
             Text {
-                text: "История пополнений"
+                text: I18n.tr("История пополнений")
                 color: themeItem.textColor          // ← из темы
                 font.pointSize: 36
                 font.bold: true
@@ -101,14 +101,14 @@ Item {
                                 Layout.fillWidth: true
 
                                 Text {
-                                    text: "Дата: " + model.createdAt.toLocaleString()
+                                    text: I18n.tr("Дата: ") + model.createdAt.toLocaleString()
                                     color: themeItem.buttonTextColor   // ← из темы
                                     font.pixelSize: 20
                                     elide: Text.ElideRight
                                 }
 
                                 Text {
-                                    text: "ID операции: " + model.id
+                                    text: I18n.tr("ID операции: ") + model.id
                                     color: themeItem.buttonTextColor   // ← из темы
                                     font.pixelSize: 16
                                 }
