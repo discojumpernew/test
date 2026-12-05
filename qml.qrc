@@ -38,6 +38,7 @@
         <file>qml/single/InstructionPage.qml</file>
         <file>qml/single/CardPage.qml</file>
         <file alias="instruction">instruction.jpg</file>
+        <file alias="dollar100">qml/single/images/dollar100.png</file>
         <file alias="left_arrow">qml/single/images/left_arrow.png</file>
         <file alias="vendotek">qml/single/images/vendotek.png</file>
         <file>qml/single/Theme.qml</file>

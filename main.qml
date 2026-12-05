@@ -143,30 +143,11 @@ ApplicationWindow {
                     opacity = 0.96
                 }
 
-                Rectangle {
+                Image {
                     anchors.fill: parent
-                    radius: 8
-                    color: "#1b7a43"
-                    border.color: "#a9dfbf"
-                    border.width: 3
-
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 6
-                        radius: 4
-                        color: "transparent"
-                        border.color: "#d9f5e4"
-                        border.width: 2
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "$1000"
-                        color: "#f2fff7"
-                        font.family: "Segoe UI"
-                        font.pointSize: 24
-                        font.bold: true
-                    }
+                    source: "qrc:dollar100"
+                    fillMode: Image.PreserveAspectFit
+                    // Плоская 2D-картинка купюры $100 вместо стилизованного прямоугольника.
                 }
 
                 NumberAnimation on y {
