@@ -944,6 +944,11 @@ void Engine::LogRevenueDelta(int delta)
 
     qInfo() << "revenue:" << type << delta << "terminal:" << idCode_ << "user:" << userId;
     dbManager->AddRevenueLog(delta, type, userId, idCode_);
+
+    // Анимация «денежный дождь» только на реальное пополнение от 1000 ₽.
+    // Сюда уже не попадают стартовый sync, ручная мойка и служебные сбросы.
+    if (delta >= 1000)
+        emit moneyRain(delta);
 }
 
 //=========================================

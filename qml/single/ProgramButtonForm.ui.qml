@@ -90,7 +90,9 @@ Item {
         anchors.topMargin: 8
         anchors.bottomMargin: 8
         anchors.top: centerText ? parent.top : undefined
-        anchors.bottom: centerText ? undefined : parent.bottom
+        // Для centerText растягиваем текст на всю высоту кнопки — иначе
+        // AlignVCenter не работает (элемент текста равен высоте строки).
+        anchors.bottom: parent.bottom
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: centerText ? Text.AlignVCenter : Text.AlignBottom
         color: textColor
@@ -113,7 +115,9 @@ Item {
         anchors.topMargin: 8
         anchors.bottomMargin: 8
         anchors.top: centerText ? parent.top : undefined
-        anchors.bottom: centerText ? undefined : parent.bottom
+        // Для centerText растягиваем текст на всю высоту кнопки — иначе
+        // AlignVCenter не работает (элемент текста равен высоте строки).
+        anchors.bottom: parent.bottom
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: centerText ? Text.AlignVCenter : Text.AlignBottom
         color: textColor

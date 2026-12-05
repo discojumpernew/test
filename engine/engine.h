@@ -229,6 +229,7 @@ signals:
     void buttonMasksChanged();
     void languageChanged();
     void manualWashChanged();
+    void moneyRain(int amount);
     void showAdmin();
 
     void successPay(int value);

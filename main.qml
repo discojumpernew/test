@@ -90,6 +90,104 @@ ApplicationWindow {
         function onShowLoginMessage(isErr, message) {
             p_login.showErrorToast(isErr, message)
         }
+        function onMoneyRain(amount) {
+            moneyRainOverlay.play()
+        }
+    }
+
+    // «Денежный дождь»: 3 секунды купюр падают сверху вниз при пополнении ≥1000 ₽.
+    // Не перехватывает клики: вместо MouseArea — обычный Item с z поверх экранов.
+    Item {
+        id: moneyRainOverlay
+        anchors.fill: parent
+        z: 2000
+        visible: false
+        clip: true
+
+        function play() {
+            visible = true
+            hideTimer.restart()
+            for (var i = 0; i < notesRepeater.count; ++i) {
+                var note = notesRepeater.itemAt(i)
+                if (note) {
+                    note.resetNote()
+                    note.fallAnim.restart()
+                    note.spinAnim.restart()
+                }
+            }
+        }
+
+        Timer {
+            id: hideTimer
+            interval: 3200
+            repeat: false
+            onTriggered: moneyRainOverlay.visible = false
+        }
+
+        Repeater {
+            id: notesRepeater
+            model: 26
+
+            delegate: Item {
+                id: note
+                width: 116
+                height: 58
+                x: (index * 167) % Math.max(1, moneyRainOverlay.width - width)
+                y: -100 - (index % 5) * 70
+                rotation: (index % 2 === 0 ? -18 : 18)
+                opacity: 0.96
+
+                function resetNote() {
+                    y = -100 - (index % 5) * 70
+                    rotation = (index % 2 === 0 ? -18 : 18)
+                    opacity = 0.96
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 8
+                    color: "#2f9d63"
+                    border.color: "#b9f5cf"
+                    border.width: 3
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 6
+                        radius: 4
+                        color: "transparent"
+                        border.color: "#e6fff0"
+                        border.width: 2
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "1000 ₽"
+                        color: "#f2fff7"
+                        font.family: "Segoe UI"
+                        font.pointSize: 24
+                        font.bold: true
+                    }
+                }
+
+                NumberAnimation on y {
+                    id: fallAnim
+                    from: -100 - (index % 5) * 70
+                    to: moneyRainOverlay.height + 120
+                    duration: 2100 + (index % 6) * 160
+                    easing.type: Easing.InQuad
+                    running: false
+                }
+
+                NumberAnimation on rotation {
+                    id: spinAnim
+                    from: (index % 2 === 0 ? -18 : 18)
+                    to: (index % 2 === 0 ? 140 : -140)
+                    duration: 2100 + (index % 6) * 160
+                    easing.type: Easing.Linear
+                    running: false
+                }
+            }
+        }
     }
 
     Connections {
