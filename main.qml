@@ -146,8 +146,8 @@ ApplicationWindow {
                 Rectangle {
                     anchors.fill: parent
                     radius: 8
-                    color: "#2f9d63"
-                    border.color: "#b9f5cf"
+                    color: "#1b7a43"
+                    border.color: "#a9dfbf"
                     border.width: 3
 
                     Rectangle {
@@ -155,13 +155,13 @@ ApplicationWindow {
                         anchors.margins: 6
                         radius: 4
                         color: "transparent"
-                        border.color: "#e6fff0"
+                        border.color: "#d9f5e4"
                         border.width: 2
                     }
 
                     Text {
                         anchors.centerIn: parent
-                        text: "1000 ₽"
+                        text: "$1000"
                         color: "#f2fff7"
                         font.family: "Segoe UI"
                         font.pointSize: 24
