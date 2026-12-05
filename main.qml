@@ -65,6 +65,8 @@ ApplicationWindow {
         leavePayment()
         currentPage = page
         idleTimer.restart()
+        // Кнопки не должны оставаться поверх нового экрана.
+        langExpanded.visible = false
         var visible_page = [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
         visible_page[page] = true
 
@@ -458,43 +460,90 @@ ApplicationWindow {
         darkTheme: window.darkTheme
     }
 
-    // === Переключатель языка: RU / EN / ZH (RU по умолчанию) ===
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
+    // === Переключатель языка: компактная кнопка в левом верхнем углу ===
+    // Правило босса: кнопки НИКОГДА не перекрывают текст, интерфейс и логотипы.
+    // Поэтому кнопка стоит в свободной левой зоне шапки (шапка x=54..1026,
+    // центрированное лого начинается ~x=250), а на админ-панели, где заголовок
+    // «АДМИН-ПАНЕЛЬ» прижат влево, переключатель скрывается полностью.
+    Item {
+        id: langSwitch
+        visible: window.currentPage !== Constants.admin
+        anchors.left: parent.left
         anchors.top: parent.top
-        anchors.topMargin: 8
-        spacing: 8
+        anchors.leftMargin: 68
+        anchors.topMargin: 31
         z: 1000
+        width: 260
+        height: 44
 
-        Repeater {
-            model: ["RU", "EN", "ZH"]
-            delegate: Rectangle {
-                width: 78
-                height: 54
-                radius: 10
-                color: {
-                    var code = modelData === "RU" ? "ru" : (modelData === "EN" ? "en" : "zh")
-                    return I18n.language === code ? "#00e3f2" : "#202830"
+        property var codes: ["ru", "en", "zh"]
+        property var labels: { "ru": "RU", "en": "EN", "zh": "ZH" }
+
+        // Две кнопки НЕтекущего языка — «в зависимости от выбранного языка».
+        property var others: codes.filter(function(c) { return c !== I18n.language })
+
+        Rectangle {
+            id: langMain
+            width: 54
+            height: 44
+            radius: 10
+            color: "#202830"
+            border.color: "#7bdafa"
+            border.width: 2
+
+            Text {
+                anchors.centerIn: parent
+                text: langSwitch.labels[I18n.language]
+                color: "#00e3f2"
+                font.pointSize: 16
+                font.bold: true
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    langExpanded.visible = !langExpanded.visible
+                    idleTimer.restart()
                 }
-                border.color: "#7bdafa"
-                border.width: 2
-                Text {
-                    anchors.centerIn: parent
-                    text: modelData
-                    color: I18n.language === (modelData === "RU" ? "ru" : (modelData === "EN" ? "en" : "zh"))
-                           ? "#0a0a0a" : "#d3dce2"
-                    font.pointSize: 20
-                    font.bold: true
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        var code = modelData === "RU" ? "ru" : (modelData === "EN" ? "en" : "zh")
-                        if (I18n.language !== code) {
-                            I18n.language = code
-                            backend.adminSaveSettings({"language": code})
+            }
+        }
+
+        Row {
+            id: langExpanded
+            visible: false
+            anchors.left: langMain.right
+            anchors.leftMargin: 8
+            anchors.verticalCenter: langMain.verticalCenter
+            spacing: 8
+
+            Repeater {
+                model: langSwitch.others
+                delegate: Rectangle {
+                    width: 54
+                    height: 44
+                    radius: 10
+                    color: "#202830"
+                    border.color: "#7bdafa"
+                    border.width: 2
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: langSwitch.labels[modelData]
+                        color: "#d3dce2"
+                        font.pointSize: 16
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (I18n.language !== modelData) {
+                                I18n.language = modelData
+                                backend.adminSaveSettings({"language": modelData})
+                            }
+                            langExpanded.visible = false
+                            idleTimer.restart()
                         }
-                        idleTimer.restart()
                     }
                 }
             }
