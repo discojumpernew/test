@@ -89,11 +89,25 @@ int main(int argc, char* argv[])
     qInfo() << "appdir:" << QGuiApplication::applicationDirPath();
     qInfo() << "qt:" << QT_VERSION_STR << "build:" << __DATE__ << __TIME__;
 
-    // Запрещаем запуск второго экземпляра приложения
+    // Запрещаем запуск второго экземпляра приложения.
+    // После OTA apply_update.bat перезапускает exe через 3 с, но старый
+    // процесс (QtWebEngine) может ещё держать shared memory. Раньше новый
+    // экземпляр сразу выходил → терминал оставался с пустым экраном.
+    // Ждём до ~6 с, пока старый процесс освободит блокировку.
     QSharedMemory singleInstance("IPS4MCO_Terminal_SingleInstance");
     if (!singleInstance.create(1)) {
-        qWarning() << "IPS4MCO is already running. Exiting second instance.";
-        return 0;
+        bool acquiredLater = false;
+#ifdef Q_OS_WIN
+        for (int i = 0; i < 24; ++i) {
+            Sleep(250);
+            if (singleInstance.create(1)) { acquiredLater = true; break; }
+        }
+#endif
+        if (!acquiredLater) {
+            qWarning() << "IPS4MCO is already running. Exiting second instance.";
+            return 0;
+        }
+        qInfo() << "Shared memory acquired after OTA restart wait.";
     }
 
     QString appdir = QGuiApplication::applicationDirPath();
