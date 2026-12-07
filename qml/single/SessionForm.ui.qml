@@ -1,5 +1,4 @@
 import QtQuick 2.15
-import QtMultimedia
 import IPS4MCO 1.0
 
 Rectangle {
@@ -1030,38 +1029,23 @@ Rectangle {
             color: themeItem.appBackground
         }
 
-        // Анимированная заставка: зацикленное видео без звука, лежащее рядом
-        // с exe (applicationDirPath) — OTA копирует его вместе с dist.
-        // Если файла нет / кодек не поддерживается — остаётся статичный фон.
-        MediaPlayer {
-            id: splashPlayer
-            source: "file:///" + applicationDirPath + "/splash.mp4"
-            loops: MediaPlayer.Infinite
-            audioOutput: AudioOutput { volume: 0 }
-        }
-        VideoOutput {
-            id: splashVideo
+        // Анимированная заставка вынесена в SplashVideo.qml и грузится через
+        // Loader: сбой плагина QtMultimedia не должен ронять всё QML-дерево.
+        // Если видео нет/не грузится — остаётся статичный фон выше.
+        Loader {
+            id: splashLoader
             anchors.fill: parent
-            source: splashPlayer
-            fillMode: VideoOutput.PreserveAspectCrop
-            // Пока видео не загружено (или файла нет) — статичный фон снизу.
-            visible: splashPlayer.mediaStatus === MediaPlayer.BufferedMedia
             z: 0
+            source: "qrc:/qml/single/SplashVideo.qml"
+            property bool playing: container.isWaiting
+            onLoaded: { if (item) item.playing = playing }
         }
         Connections {
             target: container
             function onIsWaitingChanged() {
-                if (container.isWaiting) {
-                    if (splashPlayer.playbackState !== MediaPlayer.PlayingState)
-                        splashPlayer.play()
-                } else {
-                    splashPlayer.pause()
-                }
+                if (splashLoader.item)
+                    splashLoader.item.playing = container.isWaiting
             }
-        }
-        Component.onCompleted: {
-            if (container.isWaiting)
-                splashPlayer.play()
         }
 
         // Не даём кликам «проваливаться» на спрятанные кнопки баланса/времени.

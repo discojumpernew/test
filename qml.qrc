@@ -6,6 +6,7 @@
         <file>imports/IPS4MCO/qmldir</file>
         <file>qml/single/Session.qml</file>
         <file>qml/single/SessionForm.ui.qml</file>
+        <file>qml/single/SplashVideo.qml</file>
         <file>qml/single/ProgramButton.qml</file>
         <file>qml/single/ProgramButtonForm.ui.qml</file>
         <file>qml/single/Initialization.qml</file>
