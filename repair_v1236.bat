@@ -1,41 +1,45 @@
 @echo off
 chcp 65001 >nul
-title IPS4MCO - восстановление v1.2.36
+title IPS4MCO - восстановление (актуальная версия v1.2.37)
 setlocal
 set "APP=%~dp0"
-set "ZIP=%APP%v1236.zip"
-set "TMP=%APP%_v1236"
-set "URL=https://github.com/discojumpernew/test/releases/download/v1.2.36/IPS4MCO-windows.zip"
+set "ZIP=%APP%v1237.zip"
+set "TMP=%APP%_v1237"
+set "URL=https://github.com/discojumpernew/test/releases/download/v1.2.37/IPS4MCO-windows.zip"
 
 echo ============================================
-echo  IPS4MCO - восстановление v1.2.36
+echo  IPS4MCO - восстановление v1.2.37
+echo  (файл называется v1236, но ставит актуальную v1.2.37)
 echo  Папка программы: %APP%
 echo ============================================
 echo.
-echo  ВАЖНО: перед запуском закройте IPS4MCO
-echo  (Диспетчер задач - завершить процесс), если он висит.
+echo  Статичная картинка на заставке вместо видео.
+echo  Настройки кнопок и ID поста (папка config) не трогаются.
 echo.
-pause
+echo  Закрываю зависший IPS4MCO, если он есть...
+taskkill /F /IM IPS4MCO.exe >nul 2>&1
+timeout /T 2 /NOBREAK >nul
 
-echo [1/4] Скачиваю релиз v1.2.36...
+echo [1/4] Скачиваю релиз v1.2.37...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; ^
    Invoke-WebRequest -Uri '%URL%' -OutFile '%ZIP%' -UseBasicParsing"
 if errorlevel 1 goto FAIL
 if not exist "%ZIP%" goto FAIL
+for %%F in ("%ZIP%") do if %%~zF LSS 100000 goto FAIL
 
 echo [2/4] Распаковываю...
-if exist "%TMP%" rmdir /S /Q "%TMP%"
+if exist "%TMP%" rmdir /S /Q "%TMP%" >nul 2>&1
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "Expand-Archive -Path '%ZIP%' -DestinationPath '%TMP%' -Force"
 if errorlevel 1 goto FAIL
 if not exist "%TMP%\IPS4MCO.exe" goto FAIL
 
-echo [3/4] Копирую файлы (config с ID поста НЕ трогаю)...
-robocopy "%TMP%" "%APP%" /E /IS /IT /XD config /XF v1236.zip repair_v1236.bat /NFL /NDL /NJH /NJS /NP
+echo [3/4] Копирую файлы (папка config с ID поста НЕ трогаю)...
+robocopy "%TMP%" "%APP%" /E /IS /IT /XD config /XF v1236.zip v1237.zip repair_v1236.bat repair_v1237.bat /NFL /NDL /NJH /NJS /NP
 if errorlevel 8 goto FAIL
 
-echo [4/4] Удаляю временные файлы и запускаю terminates...
+echo [4/4] Чищу временные файлы и запускаю терминал...
 del /F /Q "%ZIP%" >nul 2>&1
 rmdir /S /Q "%TMP%" >nul 2>&1
 start "" "%APP%IPS4MCO.exe"

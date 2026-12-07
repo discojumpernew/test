@@ -1,9 +1,9 @@
-QT += qml quick serialport serialbus multimedia multimediawidgets sql virtualkeyboard core webview webenginequick network
+QT += qml quick serialport serialbus sql virtualkeyboard core webview webenginequick network
 
 CONFIG += c++17
 
 # Версия приложения (для OTA-обновления)
-APPVERSION = 1.2.36
+APPVERSION = 1.2.37
 DEFINES += APP_VERSION=\\\"$${APPVERSION}\\\"
 
 RC_ICONS = icon.ico

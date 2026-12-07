@@ -28,7 +28,6 @@ jobs:
           modules: >-
             qtserialport
             qtserialbus
-            qtmultimedia
             qtvirtualkeyboard
             qtwebview
             qtpositioning
@@ -58,7 +57,6 @@ jobs:
           xcopy /E /I /Y fonts dist\fonts\
           copy /Y instruction.jpg dist\
           copy /Y icon.ico dist\
-          copy /Y splash.mp4 dist\
 
       - name: Copy MSVC runtime DLLs into dist
         shell: pwsh

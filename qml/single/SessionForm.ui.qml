@@ -1023,29 +1023,20 @@ Rectangle {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
 
-        // Статичный фон — остаётся, если видео отсутствует или не грузится.
+        // Заставка — обычная картинка. Видео и QtMultimedia полностью убраны:
+        // плагин QtMultimedia на терминале падал и приложение молча не
+        // открывалось. Статичный Image не зависит ни от каких плагинов.
         Rectangle {
             anchors.fill: parent
             color: themeItem.appBackground
         }
-
-        // Анимированная заставка вынесена в SplashVideo.qml и грузится через
-        // Loader: сбой плагина QtMultimedia не должен ронять всё QML-дерево.
-        // Если видео нет/не грузится — остаётся статичный фон выше.
-        Loader {
-            id: splashLoader
+        Image {
             anchors.fill: parent
+            source: "qrc:splash"
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: true
             z: 0
-            source: "qrc:/qml/single/SplashVideo.qml"
-            property bool playing: container.isWaiting
-            onLoaded: { if (item) item.playing = playing }
-        }
-        Connections {
-            target: container
-            function onIsWaitingChanged() {
-                if (splashLoader.item)
-                    splashLoader.item.playing = container.isWaiting
-            }
         }
 
         // Не даём кликам «проваливаться» на спрятанные кнопки баланса/времени.
