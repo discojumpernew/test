@@ -6,8 +6,6 @@
 #include <QGuiApplication>
 #include <QMutex>
 #include <QTextStream>
-#include <chrono>
-#include <thread>
 
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -91,23 +89,11 @@ int main(int argc, char* argv[])
     qInfo() << "appdir:" << QGuiApplication::applicationDirPath();
     qInfo() << "qt:" << QT_VERSION_STR << "build:" << __DATE__ << __TIME__;
 
-    // Запрещаем запуск второго экземпляра приложения.
-    // После OTA apply_update.bat перезапускает exe через 3 с, но старый
-    // процесс (QtWebEngine) может ещё держать shared memory. Раньше новый
-    // экземпляр сразу выходил → терминал оставался с чёрным/пустым экраном.
-    // Ждём до ~6 с, пока старый процесс реально освободит блокировку.
+    // Запрещаем запуск второго экземпляра приложения
     QSharedMemory singleInstance("IPS4MCO_Terminal_SingleInstance");
     if (!singleInstance.create(1)) {
-        bool attachedLater = false;
-        for (int i = 0; i < 24; ++i) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(250));
-            if (singleInstance.create(1)) { attachedLater = true; break; }
-        }
-        if (!attachedLater) {
-            qWarning() << "IPS4MCO is already running. Exiting second instance.";
-            return 0;
-        }
-        qInfo() << "Shared memory acquired after OTA restart wait.";
+        qWarning() << "IPS4MCO is already running. Exiting second instance.";
+        return 0;
     }
 
     QString appdir = QGuiApplication::applicationDirPath();
@@ -161,29 +147,16 @@ int main(int argc, char* argv[])
             QCoreApplication::exit(-1);
         } }, Qt::QueuedConnection);
 
-    QString qmlErrors;
     QObject::connect(&engine, &QQmlApplicationEngine::warnings, &app,
-        [&qmlErrors](const QList<QQmlError>& warnings) {
-            for (const QQmlError& w : warnings) {
+        [](const QList<QQmlError>& warnings) {
+            for (const QQmlError& w : warnings)
                 qWarning() << "QML:" << w.toString();
-                if (qmlErrors.length() < 1200)
-                    qmlErrors += w.toString() + "\n";
-            }
         });
 
     engine.load(url);
 
     if (engine.rootObjects().isEmpty()) {
         qCritical() << "Failed to load qrc:/main.qml — see messages above. Exiting.";
-#ifdef Q_OS_WIN
-        // Раньше приложение просто закрывалось — выглядело как «не открывается».
-        // Показываем причину на экране (нативный MessageBox, без QtWidgets).
-        QString text = QString::fromUtf8("Не удалось загрузить интерфейс (QML).\n\n")
-                     + qmlErrors.left(1200)
-                     + QString::fromUtf8("\n\nПодробности: startup.log рядом с IPS4MCO.exe");
-        MessageBoxA(nullptr, text.toLocal8Bit().constData(),
-                    "IPS4MCO - startup error", MB_OK | MB_ICONERROR | MB_TOPMOST);
-#endif
         return -1;
     }
 
