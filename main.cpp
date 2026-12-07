@@ -6,7 +6,8 @@
 #include <QGuiApplication>
 #include <QMutex>
 #include <QTextStream>
-#include <QThread>
+#include <chrono>
+#include <thread>
 
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -99,7 +100,7 @@ int main(int argc, char* argv[])
     if (!singleInstance.create(1)) {
         bool attachedLater = false;
         for (int i = 0; i < 24; ++i) {
-            QThread::msleep(250);
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
             if (singleInstance.create(1)) { attachedLater = true; break; }
         }
         if (!attachedLater) {
@@ -160,10 +161,14 @@ int main(int argc, char* argv[])
             QCoreApplication::exit(-1);
         } }, Qt::QueuedConnection);
 
+    QString qmlErrors;
     QObject::connect(&engine, &QQmlApplicationEngine::warnings, &app,
-        [](const QList<QQmlError>& warnings) {
-            for (const QQmlError& w : warnings)
+        [&qmlErrors](const QList<QQmlError>& warnings) {
+            for (const QQmlError& w : warnings) {
                 qWarning() << "QML:" << w.toString();
+                if (qmlErrors.length() < 1200)
+                    qmlErrors += w.toString() + "\n";
+            }
         });
 
     engine.load(url);
@@ -173,11 +178,8 @@ int main(int argc, char* argv[])
 #ifdef Q_OS_WIN
         // Раньше приложение просто закрывалось — выглядело как «не открывается».
         // Показываем причину на экране (нативный MessageBox, без QtWidgets).
-        QString detail;
-        for (const QQmlError& w : engine.warnings())
-            detail += w.toString() + "\n";
         QString text = QString::fromUtf8("Не удалось загрузить интерфейс (QML).\n\n")
-                     + detail.left(1200)
+                     + qmlErrors.left(1200)
                      + QString::fromUtf8("\n\nПодробности: startup.log рядом с IPS4MCO.exe");
         MessageBoxA(nullptr, text.toLocal8Bit().constData(),
                     "IPS4MCO - startup error", MB_OK | MB_ICONERROR | MB_TOPMOST);
