@@ -37,6 +37,39 @@ Rectangle {
     property alias gates_btn: gates_btn
     property bool isWaiting: false
 
+    // Заставка показывается не мгновенно, а после устойчивого ожидания.
+    // Причина: во время мойки ПЛК на мгновение сбрасывает бит сессии
+    // (подтверждение программы, пауза, переключение) — терминал успевал
+    // мигнуть заставкой поверх рабочего экрана. Теперь заставка
+    // включается только если ожидание длится дольше splashDelay.
+    property bool splashArmed: false
+    readonly property int splashDelay: 3000
+
+    onIsWaitingChanged: {
+        if (isWaiting) {
+            splashArmed = false
+            splashArmedTimer.restart()
+        } else {
+            splashArmedTimer.stop()
+            splashArmed = false
+        }
+    }
+
+    Component.onCompleted: {
+        // При старте isWaiting задаётся инициализатором (main.qml), поэтому
+        // onIsWaitingChanged не срабатывает — взводим таймер заставки вручную,
+        // иначе на холодном старте заставка не появится до первой смены фаз.
+        if (isWaiting)
+            splashArmedTimer.restart()
+    }
+
+    Timer {
+        id: splashArmedTimer
+        interval: container.splashDelay
+        repeat: false
+        onTriggered: container.splashArmed = true
+    }
+
     // Админ-настройки: какие программы показывать. Скрытые кнопки убираются,
     // оставшиеся растягиваются на весь ряд.
     readonly property int foamBtnCount: (backend.progFoamPink ? 1 : 0)
@@ -1013,7 +1046,7 @@ Rectangle {
     // ===== Заставка ожидания: 4 жирные кнопки (видна, пока нет сессии) =====
     Rectangle {
         id: waitingSplash
-        visible: container.isWaiting
+        visible: container.isWaiting && container.splashArmed
         color: "transparent"
         z: 500
         anchors.left: parent.left
@@ -1036,6 +1069,11 @@ Rectangle {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
+            // Исходник отдаётся в 2160x3840 (2x от экрана): при выводе на
+            // 1080x1920 Qt уменьшает его, а mipmap убирает «лестницу» на
+            // буквах. Без этого картинка выглядела пиксельной.
+            mipmap: true
+            smooth: true
             z: 0
         }
 

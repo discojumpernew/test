@@ -18,10 +18,23 @@ Item {
         source: "qrc:/fonts/TerminatorGenisys.ttf"
     }
 
-    // В сервисном меню оставлены только тарифы и дизайн — всё остальное
-    // настраивается в веб-админке и подхватывается терминалом автоматически.
-    property int currentTab: 0 // 0 тарифы, 1 дизайн
+    // Вкладки: 0 тарифы, 1 дизайн, 2 программы, 3 платежи.
+    // Видимость кнопок (программы/способы оплаты) настраивается здесь же —
+    // это те же ключи prog_*/pay_*, которые читает экран мойки.
+    property int currentTab: 0
     property string selDesign: "classic"
+
+    // «Какие кнопки показывать на интерфейсе» — локальное состояние панели.
+    property bool progTurboV: true
+    property bool progVacuumV: true
+    property bool progChemistryV: true
+    property bool progWaxV: true
+    property bool progPinkV: true
+    property bool progYellowV: true
+    property bool progWhiteV: true
+    property bool payCashV: true
+    property bool paySbpV: true
+    property bool payCardV: true
 
     property var rates: ({
         "cleaner": 15, "drying": 15, "water": 40, "chemistry": 50,
@@ -39,6 +52,18 @@ Item {
         r["pause"] = parseInt(backend.pauseRate) || 0
         rates = r
         selDesign = backend.designTheme
+
+        progTurboV = backend.progTurbo
+        progVacuumV = backend.progVacuum
+        progChemistryV = backend.progChemistry
+        progWaxV = backend.progWax
+        progPinkV = backend.progFoamPink
+        progYellowV = backend.progFoamYellow
+        progWhiteV = backend.progFoamWhite
+
+        payCashV = backend.payCash
+        paySbpV = backend.paySbp
+        payCardV = backend.payCard
     }
 
     function saveAll() {
@@ -51,6 +76,16 @@ Item {
         m["rate_wax"] = String(rates["wax"])
         m["rate_pause"] = String(rates["pause"])
         m["design"] = selDesign
+        m["prog_turbo"] = progTurboV ? "1" : "0"
+        m["prog_vacuum"] = progVacuumV ? "1" : "0"
+        m["prog_chemistry"] = progChemistryV ? "1" : "0"
+        m["prog_wax"] = progWaxV ? "1" : "0"
+        m["prog_pink"] = progPinkV ? "1" : "0"
+        m["prog_yellow"] = progYellowV ? "1" : "0"
+        m["prog_white"] = progWhiteV ? "1" : "0"
+        m["pay_cash"] = payCashV ? "1" : "0"
+        m["pay_sbp"] = paySbpV ? "1" : "0"
+        m["pay_card"] = payCardV ? "1" : "0"
         backend.adminSaveSettings(m)
     }
 
@@ -120,10 +155,10 @@ Item {
             spacing: 14
 
             Repeater {
-                model: ["ТАРИФЫ", "ДИЗАЙН"]
+                model: ["ТАРИФЫ", "ДИЗАЙН", "ПРОГРАММЫ", "ПЛАТЕЖИ"]
 
                 delegate: Rectangle {
-                    width: (parent.width - 14) / 2
+                    width: (parent.width - 3 * 14) / 4
                     height: 90
                     radius: 14
                     color: root.currentTab === index
@@ -363,7 +398,187 @@ Item {
 
                             MouseArea {
                                 anchors.fill: parent
-                                onClicked: root.selDesign = modelData.key
+                                // Применяем сразу и сохраняем в БД, не дожидаясь
+                                // кнопки СОХРАНИТЬ: иначе выбор дизайна выглядел
+                                // как «не меняется» (перезапись при след. опросе).
+                                onClicked: {
+                                    root.selDesign = modelData.key
+                                    backend.adminSaveSettings({ "design": modelData.key })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------- ПРОГРАММЫ: какие кнопки видны на экране мойки ----------
+            Column {
+                visible: root.currentTab === 2
+                width: parent.width
+                spacing: 18
+
+                Text {
+                    text: I18n.tr("Какие программы показывать на экране мойки")
+                    color: themeItem.secondaryTextColor
+                    font.pointSize: 24
+                    font.family: I18n.fontFamily
+                }
+
+                Repeater {
+                    model: ListModel {
+                        id: progModel
+                        ListElement { key: "turbo";     label: "ТУРБО СУШКА" }
+                        ListElement { key: "vacuum";    label: "ПЫЛЕСОС" }
+                        ListElement { key: "chemistry"; label: "АКТИВНАЯ ХИМИЯ" }
+                        ListElement { key: "wax";       label: "ВОСК" }
+                        ListElement { key: "pink";      label: "ПЕНА РОЗОВАЯ" }
+                        ListElement { key: "yellow";    label: "ПЕНА ЖЕЛТАЯ" }
+                        ListElement { key: "white";     label: "ПЕНА БЕЛАЯ" }
+                    }
+
+                    delegate: Rectangle {
+                        width: content.width
+                        height: 120
+                        radius: 14
+                        color: themeItem.buttonTopBackground
+                        border.color: themeItem.buttonBorderTopColor
+                        border.width: 2
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: 28
+                            text: I18n.tr(label)
+                            color: themeItem.buttonTextColor
+                            font.pointSize: 28
+                            font.family: I18n.fontFamily
+                        }
+
+                        Rectangle {
+                            id: progSwitch
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right
+                            anchors.rightMargin: 28
+                            width: 150
+                            height: 80
+                            radius: 40
+                            color: progSwitch.isOn ? "#3fce6a" : themeItem.buttonBottomBackground
+                            border.color: themeItem.buttonBorderTopColor
+                            border.width: 2
+
+                            property bool isOn: {
+                                if (key === "turbo") return root.progTurboV
+                                if (key === "vacuum") return root.progVacuumV
+                                if (key === "chemistry") return root.progChemistryV
+                                if (key === "wax") return root.progWaxV
+                                if (key === "pink") return root.progPinkV
+                                if (key === "yellow") return root.progYellowV
+                                return root.progWhiteV
+                            }
+
+                            Rectangle {
+                                width: 64
+                                height: 64
+                                radius: 32
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: progSwitch.isOn ? parent.right : parent.left
+                                anchors.leftMargin: progSwitch.isOn ? -72 : 8
+                                color: "#ffffff"
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    var nv = !progSwitch.isOn
+                                    if (key === "turbo") root.progTurboV = nv
+                                    else if (key === "vacuum") root.progVacuumV = nv
+                                    else if (key === "chemistry") root.progChemistryV = nv
+                                    else if (key === "wax") root.progWaxV = nv
+                                    else if (key === "pink") root.progPinkV = nv
+                                    else if (key === "yellow") root.progYellowV = nv
+                                    else root.progWhiteV = nv
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---------- ПЛАТЕЖИ: какие способы оплаты доступны ----------
+            Column {
+                visible: root.currentTab === 3
+                width: parent.width
+                spacing: 18
+
+                Text {
+                    text: I18n.tr("Способы оплаты для клиентов")
+                    color: themeItem.secondaryTextColor
+                    font.pointSize: 24
+                    font.family: I18n.fontFamily
+                }
+
+                Repeater {
+                    model: ListModel {
+                        id: payModel
+                        ListElement { key: "cash"; label: "НАЛИЧНЫЕ" }
+                        ListElement { key: "sbp";  label: "СБП (QR-КОД)" }
+                        ListElement { key: "card"; label: "БАНКОВСКАЯ КАРТА" }
+                    }
+
+                    delegate: Rectangle {
+                        width: content.width
+                        height: 130
+                        radius: 14
+                        color: themeItem.buttonTopBackground
+                        border.color: themeItem.buttonBorderTopColor
+                        border.width: 2
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: 28
+                            text: I18n.tr(label)
+                            color: themeItem.buttonTextColor
+                            font.pointSize: 28
+                            font.family: I18n.fontFamily
+                        }
+
+                        Rectangle {
+                            id: paySwitch
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right
+                            anchors.rightMargin: 28
+                            width: 150
+                            height: 80
+                            radius: 40
+                            color: paySwitch.isOn ? "#3fce6a" : themeItem.buttonBottomBackground
+                            border.color: themeItem.buttonBorderTopColor
+                            border.width: 2
+
+                            property bool isOn: {
+                                if (key === "cash") return root.payCashV
+                                if (key === "sbp") return root.paySbpV
+                                return root.payCardV
+                            }
+
+                            Rectangle {
+                                width: 64
+                                height: 64
+                                radius: 32
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: paySwitch.isOn ? parent.right : parent.left
+                                anchors.leftMargin: paySwitch.isOn ? -72 : 8
+                                color: "#ffffff"
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    var nv = !paySwitch.isOn
+                                    if (key === "cash") root.payCashV = nv
+                                    else if (key === "sbp") root.paySbpV = nv
+                                    else root.payCardV = nv
+                                }
                             }
                         }
                     }
