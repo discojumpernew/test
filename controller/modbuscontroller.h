@@ -31,6 +31,26 @@
 #define REG_PAUSE_TIME 16
 #define REG_PING 20
 
+// ============================================================
+// Платёжные счётчики ПЛК (документ «Регистры с платежами»).
+// Регистры 512+ в карту терминала добавляет ПЛК-мастер; карта
+// расширена до 600, иначе записи по этим адресам отбрасывались.
+// DWORD = 2 регистра подряд (старшее/младшее слово — см. порядок ниже).
+// ============================================================
+#define REG_PAY_SESSION_ID  512 // DWORD: ID текущего сеанса
+#define REG_PAY_ADVANCE     514 // WORD : аванс текущего сеанса, ₽
+#define REG_PAY_BALANCE     515 // WORD : остаток баланса сеанса, ₽
+#define REG_PAY_DISCOUNT    516 // WORD : действующая скидка, %
+#define REG_PAY_CASHBOX     517 // DWORD: сумма в кассе автомата, ₽
+#define REG_PAY_CASH_DAY    519 // DWORD: наличные за сутки, ₽
+#define REG_PAY_CASHLESS_DAY 521 // DWORD: безнал за сутки (без депозитных карт), ₽
+#define REG_PAY_CASH_TOTAL  523 // DWORD: наличные всего (с обновления проекта ПР200), ₽
+#define REG_PAY_CASHLESS_TOTAL 549 // DWORD: безнал всего (с обновления проекта ПР200), ₽
+
+// Верхняя граница карты holding-регистров. Документ использует адреса
+// до 550 (DWORD 549 занимает 549 и 550), поэтому 600 с запасом.
+#define MODBUS_MAP_SIZE 600
+
 class ModbusController : public QObject {
     Q_OBJECT
 public:
@@ -56,6 +76,21 @@ public:
         bool ispause_free;
     };
 
+    // Снимок платёжных счётчиков ПЛК. valid = false, если ПЛК недоступен
+    // или регистры ещё ни разу не были записаны (все нули при пустой кассе).
+    struct s_payments {
+        bool valid;
+        quint32 sessionId;
+        quint16 advance;
+        quint16 sessionBalance;
+        quint16 discount;
+        quint32 cashbox;
+        quint32 cashDay;
+        quint32 cashlessDay;
+        quint32 cashTotal;
+        quint32 cashlessTotal;
+    };
+
     int create();
     int connect();
     int connect(QString Port, int Parity, int BaudRate, int DataBits, int StopBits, int ServerAddress, int Timeout);
@@ -66,6 +101,8 @@ public:
     s_session readInSession();
     s_status readStatus();
     int readControlMsg();
+    // Платёжные счётчики (наличные/безнал: сутки и всего + касса + сеанс).
+    s_payments readPayments();
 
     int writeButtons(quint16 buttons);
     int clearButtonState(int reg, int btn_mask);

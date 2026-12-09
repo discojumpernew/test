@@ -121,6 +121,13 @@ void Engine::networkLogout()
 
 void Engine::sendHeartbeat()
 {
+    // Счётчики ПЛК (поступления) — раз в ~10 секунд. Отправка в админку
+    // внутри throttled: при изменении или раз в минуту.
+    if (++paymentPollCounter_ >= 10) {
+        paymentPollCounter_ = 0;
+        pollPaymentCounters();
+    }
+
     // Настройки кнопок/тарифов из админки подхватываем сами раз в ~30 секунд:
     // боссу не нужно перезапускать терминал после правки в админ-панели.
     if (++settingsPollCounter_ >= 30) {
@@ -949,6 +956,52 @@ void Engine::LogRevenueDelta(int delta)
     // Сюда уже не попадают стартовый sync, ручная мойка и служебные сбросы.
     if (delta >= 1000)
         emit moneyRain(delta);
+}
+
+// ==========================================================
+// Платёжные счётчики ПЛК (регистры 512..550).
+// Раз в 10 с читаем снимок; в админку отправляем при изменении
+// или раз в минуту. Это «все поступления» по железу: наличные
+// и безнал за сутки и всего + сумма в кассе автомата.
+// ==========================================================
+void Engine::pollPaymentCounters()
+{
+    if (offlineMode_ || m_manualWash)
+        return;
+    if (!modbusController->isConnected())
+        return;
+
+    ModbusController::s_payments p = modbusController->readPayments();
+    if (!p.valid)
+        return; // ПЛК ещё не публикует счётчики — не затираем данные нулями
+
+    // Сумма в кассе автомата — для будущей инкассации/отображения.
+    setColcash(int(p.cashbox));
+
+    const bool changed = !paymentsSeenOnce_
+        || p.cashTotal != lastCashTotal_
+        || p.cashlessTotal != lastCashlessTotal_
+        || p.cashbox != lastCashbox_;
+
+    const bool minuteDue = !lastPaymentsSent_.isValid()
+        || lastPaymentsSent_.secsTo(QDateTime::currentDateTime()) >= 60;
+
+    if (!changed && !minuteDue)
+        return;
+
+    lastCashTotal_ = p.cashTotal;
+    lastCashlessTotal_ = p.cashlessTotal;
+    lastCashbox_ = p.cashbox;
+    paymentsSeenOnce_ = true;
+    lastPaymentsSent_ = QDateTime::currentDateTime();
+
+    qInfo() << "plc counters: cash_day" << p.cashDay << "cashless_day" << p.cashlessDay
+            << "cash_total" << p.cashTotal << "cashless_total" << p.cashlessTotal
+            << "cashbox" << p.cashbox << "terminal:" << idCode_;
+
+    dbManager->ReportPlcCounters(idCode_, p.sessionId, p.advance, p.sessionBalance,
+                                 p.discount, p.cashbox, p.cashDay, p.cashlessDay,
+                                 p.cashTotal, p.cashlessTotal);
 }
 
 //=========================================

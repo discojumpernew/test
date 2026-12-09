@@ -397,6 +397,17 @@ private:
     bool lastBankDeposit_ { false };
     bool firstBalanceSync_ { true };
 
+    // === Платёжные счётчики ПЛК (регистры 512..550) ===
+    // Раз в ~10 с читаем счётчики кассы/суток/всего и раз в минуту (или при
+    // изменении) отправляем снимок в админку для сводного подсчёта поступлений.
+    void pollPaymentCounters();
+    int paymentPollCounter_ { 0 };
+    quint32 lastCashTotal_ { 0 };
+    quint32 lastCashlessTotal_ { 0 };
+    quint32 lastCashbox_ { 0 };
+    bool paymentsSeenOnce_ { false };
+    QDateTime lastPaymentsSent_;
+
     QString m_cleanerRate { "" };
     QString m_dryingRate { "" };
     QString m_waterRate { "" };

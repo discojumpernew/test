@@ -3,7 +3,7 @@ QT += qml quick serialport serialbus sql virtualkeyboard core webview webengineq
 CONFIG += c++17
 
 # Версия приложения (для OTA-обновления)
-APPVERSION = 1.2.37
+APPVERSION = 1.2.38
 DEFINES += APP_VERSION=\\\"$${APPVERSION}\\\"
 
 RC_ICONS = icon.ico

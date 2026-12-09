@@ -176,6 +176,38 @@ void db::DBWorker::EnsureRemoteSchema()
         qWarning() << "Failed to create revenue_log table:" << query.lastError();
     }
 
+    // Счётчики ПЛК: одна актуальная строка на терминал (upsert) — из неё
+    // админка считает все поступления (наличные/безнал за сутки и всего).
+    if (!query.exec("CREATE TABLE IF NOT EXISTS plc_counters ("
+                    "terminal_id VARCHAR(32) PRIMARY KEY, "
+                    "session_id BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "advance INT UNSIGNED NOT NULL DEFAULT 0, "
+                    "session_balance INT UNSIGNED NOT NULL DEFAULT 0, "
+                    "discount INT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cashbox BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cash_day BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cashless_day BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cash_total BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cashless_total BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP "
+                    "ON UPDATE CURRENT_TIMESTAMP)")) {
+        qWarning() << "Failed to create plc_counters table:" << query.lastError();
+    }
+
+    // История снимков — для проверки динамики и сверки суток.
+    if (!query.exec("CREATE TABLE IF NOT EXISTS plc_counters_log ("
+                    "id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, "
+                    "terminal_id VARCHAR(32) NOT NULL, "
+                    "cash_day BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cashless_day BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cash_total BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cashless_total BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "cashbox BIGINT UNSIGNED NOT NULL DEFAULT 0, "
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                    "INDEX idx_plc_log (terminal_id, created_at))")) {
+        qWarning() << "Failed to create plc_counters_log table:" << query.lastError();
+    }
+
     // миграция: привязка пополнений к посту. Проверяем наличие колонки,
     // чтобы не сыпать в лог "Duplicate column name 'id_code'".
     bool hasIdCodeColumn = false;
@@ -621,6 +653,63 @@ void db::DBWorker::AddRevenueLog(int amount, QString paymentType, unsigned userI
 
     if (!localQuery.exec())
         qWarning() << "AddRevenueLog local queue failed:" << localQuery.lastError();
+}
+
+void db::DBWorker::ReportPlcCounters(QString idCode, quint32 sessionId,
+                                     quint16 advance, quint16 sessionBalance, quint16 discount,
+                                     quint32 cashbox, quint32 cashDay, quint32 cashlessDay,
+                                     quint32 cashTotal, quint32 cashlessTotal)
+{
+    if (idCode.isEmpty())
+        return;
+
+    if (!TryOpenRemote())
+        return;
+
+    QSqlQuery query(remoteDB_);
+    query.prepare(
+        "INSERT INTO plc_counters (terminal_id, session_id, advance, session_balance, "
+        "discount, cashbox, cash_day, cashless_day, cash_total, cashless_total) "
+        "VALUES (:tid, :sid, :adv, :sbal, :disc, :cbox, :cday, :clday, :ctot, :cltot) "
+        "ON DUPLICATE KEY UPDATE "
+        "session_id=VALUES(session_id), advance=VALUES(advance), "
+        "session_balance=VALUES(session_balance), discount=VALUES(discount), "
+        "cashbox=VALUES(cashbox), cash_day=VALUES(cash_day), "
+        "cashless_day=VALUES(cashless_day), cash_total=VALUES(cash_total), "
+        "cashless_total=VALUES(cashless_total)");
+    query.bindValue(":tid", idCode);
+    query.bindValue(":sid", static_cast<qulonglong>(sessionId));
+    query.bindValue(":adv", advance);
+    query.bindValue(":sbal", sessionBalance);
+    query.bindValue(":disc", discount);
+    query.bindValue(":cbox", static_cast<qulonglong>(cashbox));
+    query.bindValue(":cday", static_cast<qulonglong>(cashDay));
+    query.bindValue(":clday", static_cast<qulonglong>(cashlessDay));
+    query.bindValue(":ctot", static_cast<qulonglong>(cashTotal));
+    query.bindValue(":cltot", static_cast<qulonglong>(cashlessTotal));
+
+    if (!query.exec()) {
+        qWarning() << "ReportPlcCounters upsert failed:" << query.lastError();
+        return;
+    }
+
+    // История пишется не чаще раза в 10 минут на терминал — чтобы не пухла.
+    QSqlQuery hist(remoteDB_);
+    hist.prepare(
+        "INSERT INTO plc_counters_log (terminal_id, cash_day, cashless_day, "
+        "cash_total, cashless_total, cashbox) "
+        "SELECT :tid, :cday, :clday, :ctot, :cltot, :cbox FROM DUAL "
+        "WHERE NOT EXISTS (SELECT 1 FROM plc_counters_log "
+        "WHERE terminal_id=:tid2 AND created_at > NOW() - INTERVAL 10 MINUTE)");
+    hist.bindValue(":tid", idCode);
+    hist.bindValue(":tid2", idCode);
+    hist.bindValue(":cday", static_cast<qulonglong>(cashDay));
+    hist.bindValue(":clday", static_cast<qulonglong>(cashlessDay));
+    hist.bindValue(":ctot", static_cast<qulonglong>(cashTotal));
+    hist.bindValue(":cltot", static_cast<qulonglong>(cashlessTotal));
+    hist.bindValue(":cbox", static_cast<qulonglong>(cashbox));
+    if (!hist.exec())
+        qWarning() << "ReportPlcCounters history failed:" << hist.lastError();
 }
 
 void db::DBWorker::SendLocalRevenue()

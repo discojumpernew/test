@@ -32,7 +32,7 @@ int ModbusController::create()
 
     if (modbusDevice) {
         QModbusDataUnitMap reg;
-        reg.insert(QModbusDataUnit::HoldingRegisters, { QModbusDataUnit::HoldingRegisters, 0, 200 });
+        reg.insert(QModbusDataUnit::HoldingRegisters, { QModbusDataUnit::HoldingRegisters, 0, MODBUS_MAP_SIZE });
 
         modbusDevice->setMap(reg);
         QObject::connect(modbusDevice, &QModbusServer::dataWritten, this, &ModbusController::DebugDataWriten);
@@ -267,6 +267,99 @@ ModbusController::s_status ModbusController::readStatus()
     }
 
     return status;
+}
+
+// ============================================================
+// Платёжные счётчики ПЛК (регистры 512..550).
+// DWORD занимает два holding-регистра. Порядок слов у ПР200 может быть
+// любым (старшее/младшее слово первым), поэтому читаем оба слова и
+// выбираем порядок по здравому смыслу:
+//   • суммы не больше 100 млн ₽;
+//   • «всего» не меньше «за сутки» (счётчики нарастающим итогом).
+// Если ни один порядок не проходит — снимок считается невалидным,
+// чтобы не отправить в админку мусор.
+// ============================================================
+static bool readWords(QModbusServer* dev, int addr, quint16* w0, quint16* w1)
+{
+    return dev->data(QModbusDataUnit::HoldingRegisters, addr, w0)
+        && dev->data(QModbusDataUnit::HoldingRegisters, addr + 1, w1);
+}
+
+static quint32 combineDword(quint16 w0, quint16 w1, bool highFirst)
+{
+    return highFirst ? (quint32(w0) << 16 | w1)
+                     : (quint32(w1) << 16 | w0);
+}
+
+ModbusController::s_payments ModbusController::readPayments()
+{
+    s_payments p = {};
+    p.valid = false;
+
+    if (!modbusDevice || modbusDevice->state() != QModbusDevice::ConnectedState)
+        return p;
+
+    quint16 sid0 = 0, sid1 = 0;
+    quint16 box0 = 0, box1 = 0;
+    quint16 cd0 = 0, cd1 = 0;
+    quint16 cld0 = 0, cld1 = 0;
+    quint16 ct0 = 0, ct1 = 0;
+    quint16 clt0 = 0, clt1 = 0;
+    quint16 adv = 0, bal = 0, disc = 0;
+
+    bool ok = true;
+    ok = readWords(modbusDevice, REG_PAY_SESSION_ID, &sid0, &sid1) && ok;
+    ok = readWords(modbusDevice, REG_PAY_CASHBOX, &box0, &box1) && ok;
+    ok = readWords(modbusDevice, REG_PAY_CASH_DAY, &cd0, &cd1) && ok;
+    ok = readWords(modbusDevice, REG_PAY_CASHLESS_DAY, &cld0, &cld1) && ok;
+    ok = readWords(modbusDevice, REG_PAY_CASH_TOTAL, &ct0, &ct1) && ok;
+    ok = readWords(modbusDevice, REG_PAY_CASHLESS_TOTAL, &clt0, &clt1) && ok;
+    ok = modbusDevice->data(QModbusDataUnit::HoldingRegisters, REG_PAY_ADVANCE, &adv) && ok;
+    ok = modbusDevice->data(QModbusDataUnit::HoldingRegisters, REG_PAY_BALANCE, &bal) && ok;
+    ok = modbusDevice->data(QModbusDataUnit::HoldingRegisters, REG_PAY_DISCOUNT, &disc) && ok;
+
+    if (!ok)
+        return p;
+
+    // ПЛК ещё не публикует счётчики — все нули, отдавать нечего.
+    if (!sid0 && !sid1 && !box0 && !box1 && !cd0 && !cd1
+        && !cld0 && !cld1 && !ct0 && !ct1 && !clt0 && !clt1) {
+        return p;
+    }
+
+    const quint32 kLimit = 100u * 1000u * 1000u; // 100 млн ₽ — выше уже мусор
+
+    // Пробуем low-word-first, затем high-word-first.
+    for (int order = 0; order < 2; ++order) {
+        const bool highFirst = (order == 1);
+
+        const quint32 cashDay = combineDword(cd0, cd1, highFirst);
+        const quint32 cashlessDay = combineDword(cld0, cld1, highFirst);
+        const quint32 cashTotal = combineDword(ct0, ct1, highFirst);
+        const quint32 cashlessTotal = combineDword(clt0, clt1, highFirst);
+        const quint32 cashbox = combineDword(box0, box1, highFirst);
+
+        const bool sane = cashTotal <= kLimit && cashlessTotal <= kLimit
+            && cashDay <= kLimit && cashlessDay <= kLimit && cashbox <= kLimit
+            && cashTotal >= cashDay && cashlessTotal >= cashlessDay;
+
+        if (!sane)
+            continue;
+
+        p.cashDay = cashDay;
+        p.cashlessDay = cashlessDay;
+        p.cashTotal = cashTotal;
+        p.cashlessTotal = cashlessTotal;
+        p.cashbox = cashbox;
+        p.sessionId = combineDword(sid0, sid1, highFirst);
+        p.advance = adv;
+        p.sessionBalance = bal;
+        p.discount = disc;
+        p.valid = true;
+        return p;
+    }
+
+    return p;
 }
 
 int ModbusController::readControlMsg()

@@ -172,6 +172,22 @@ void db::DBManager::AddRevenueLog(int amount, QString paymentType, unsigned user
     worker_->queue.push(task);
 }
 
+void db::DBManager::ReportPlcCounters(QString idCode, quint32 sessionId,
+                                      quint16 advance, quint16 sessionBalance, quint16 discount,
+                                      quint32 cashbox, quint32 cashDay, quint32 cashlessDay,
+                                      quint32 cashTotal, quint32 cashlessTotal)
+{
+    Task task;
+    task.requestId = 0;
+    task.action = [this, idCode, sessionId, advance, sessionBalance, discount,
+                   cashbox, cashDay, cashlessDay, cashTotal, cashlessTotal] {
+        worker_->ReportPlcCounters(idCode, sessionId, advance, sessionBalance, discount,
+                                   cashbox, cashDay, cashlessDay, cashTotal, cashlessTotal);
+    };
+
+    worker_->queue.push(task);
+}
+
 void db::DBManager::CancelTask(quint64 requestId)
 {
     worker_->queue.removeIf([=](const Task& t) { return t.requestId == requestId; });
